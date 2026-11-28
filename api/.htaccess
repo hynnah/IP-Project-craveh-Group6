@@ -1,0 +1,19 @@
+# Apache does not reliably pass the Authorization header through to PHP —
+# under CGI and FastCGI it is stripped before the script ever runs. Without
+# this, every bearer token is invisible to the API and every request looks
+# like a guest, which is a confusing way to spend an afternoon.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} ^(.+)$
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+# Defence in depth: never serve the JWT signing key or the local credentials
+# over HTTP, even if PHP stops executing for some reason.
+<FilesMatch "^(\.jwt_secret|config\.php|config\.example\.php)$">
+  Require all denied
+</FilesMatch>

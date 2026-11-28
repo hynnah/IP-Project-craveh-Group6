@@ -32,7 +32,10 @@ function sanitizeCart($cart) {
 
 $input = readJsonBody();
 $action = $input['action'] ?? '';
-$userId = $_SESSION['user']['id'] ?? null;
+
+// Deliberately NOT requireLogin(): a guest can fill a cart. The token only
+// decides whether the cart is also persisted to their account.
+$userId = currentUserId();
 
 if ($action === 'get') {
     respond(['success' => true, 'cart' => $_SESSION['cart'] ?? []]);

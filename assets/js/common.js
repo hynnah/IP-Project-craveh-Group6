@@ -3,13 +3,45 @@
 const MAX_QUANTITY = 50;
 let cart = [];
 
+// ── Access token ──
+// The API is stateless: every request proves who it is with a bearer token
+// instead of relying on a cookie the browser attaches automatically. The
+// session cookie is still sent, but it now carries only a guest's cart — no
+// identity. localStorage is the usual trade-off for bearer tokens: any script
+// on this origin can read it, so the defence is XSS prevention plus a short
+// token lifetime, not the storage itself.
+const TOKEN_KEY = 'craveh-token';
+
+function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch (e) {
+    return null;
+  }
+}
+
+function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch (e) {}
+}
+
+function clearToken() {
+  setToken(null);
+}
+
 async function api(path, body) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+
   const options = body === undefined
-    ? { credentials: 'same-origin' }
+    ? { credentials: 'same-origin', headers }
     : {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       };
   const res = await fetch('api/' + path, options);
@@ -19,6 +51,9 @@ async function api(path, body) {
   } catch (e) {
     data = { success: false, error: 'Unexpected server response' };
   }
+  // An expired token is worth discarding at once, so the next page load
+  // starts as a clean guest rather than retrying a dead credential.
+  if (res.status === 401 && token) clearToken();
   return data;
 }
 

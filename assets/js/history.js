@@ -1,4 +1,5 @@
-// History page: the signed-in user's real orders, loaded from api/history.php.
+// History page: the signed-in user's real orders, loaded from api/history.php,
+// plus a live delivery tracker for orders that are on their way.
 
 // Where the FOOD is. Cancelled is not a stage — it is the tracker being
 // abandoned, so it gets its own notice instead of a dot.
@@ -19,6 +20,11 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled',
 };
 
+// Orders still in motion. These get a map; finished ones do not.
+const ACTIVE_STATUSES = ['pending', 'confirmed', 'preparing', 'out_for_delivery'];
+
+const TRACK_INTERVAL_MS = 10000;
+
 const ICONS = {
   receipt: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -26,6 +32,9 @@ const ICONS = {
   card: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
   warning: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
 };
+
+// orderId -> { map, courierMarker, route, status, timer }
+const trackers = new Map();
 
 // Where the MONEY is. Deliberately separate from the delivery status above:
 // a GCash order is paid before it is cooked, a COD order is delivered before
@@ -77,6 +86,10 @@ function progressTracker(status) {
   }).join('')}</div>`;
 }
 
+function isTrackable(order) {
+  return order.lat !== null && order.lng !== null && ACTIVE_STATUSES.includes(order.status);
+}
+
 function orderCard(order) {
   const items = order.items.map(item => `
     <div class="order-item">
@@ -85,6 +98,16 @@ function orderCard(order) {
       </span>
       <span class="order-item-price">${formatPrice(item.price * item.quantity)}</span>
     </div>`).join('');
+
+  const map = isTrackable(order)
+    ? `<div class="order-track">
+         <div class="order-track-head">
+           <span class="order-track-title">Live tracking</span>
+           <span class="order-track-eta" id="eta-${order.id}"></span>
+         </div>
+         <div class="order-map" id="order-map-${order.id}"></div>
+       </div>`
+    : '';
 
   return `
     <div class="order-card">
@@ -102,6 +125,7 @@ function orderCard(order) {
       </div>
 
       ${progressTracker(order.status)}
+      ${map}
 
       <div class="order-items">${items}</div>
 
@@ -120,6 +144,83 @@ function orderCard(order) {
     </div>`;
 }
 
+// ── Live tracking ──
+
+function destroyTrackers() {
+  trackers.forEach(tracker => {
+    clearInterval(tracker.timer);
+    tracker.map.remove();
+  });
+  trackers.clear();
+}
+
+async function initTracker(order) {
+  const container = document.getElementById(`order-map-${order.id}`);
+  if (!container || trackers.has(order.id)) return;
+
+  const data = await api(`track_order.php?orderId=${order.id}`);
+  if (!data.success || !data.trackable) {
+    container.closest('.order-track').remove();
+    return;
+  }
+
+  const map = baseMap(`order-map-${order.id}`, [data.destination.lat, data.destination.lng], 14);
+  L.marker([data.store.lat, data.store.lng], { icon: ICON_STORE() })
+    .addTo(map).bindPopup(data.store.name);
+  L.marker([data.destination.lat, data.destination.lng], { icon: ICON_HOME() })
+    .addTo(map).bindPopup('Your delivery address');
+
+  // The route is fetched once and reused; only the courier moves.
+  const route = await fetchRoute(data.store, data.destination);
+  L.polyline(route, { color: '#ff6b35', weight: 4, opacity: 0.65 }).addTo(map);
+  map.fitBounds(L.polyline(route).getBounds(), { padding: [30, 30] });
+
+  const courierMarker = L.marker(
+    pointAlongRoute(route, data.courier ? data.courier.progress : 0),
+    { icon: ICON_COURIER() }
+  ).addTo(map).bindPopup('Your courier');
+
+  const tracker = { map, courierMarker, route, status: order.status, timer: null };
+  trackers.set(order.id, tracker);
+
+  applyTrack(order.id, data);
+  tracker.timer = setInterval(() => pollTrack(order.id), TRACK_INTERVAL_MS);
+}
+
+function applyTrack(orderId, data) {
+  const tracker = trackers.get(orderId);
+  if (!tracker) return;
+
+  const progress = data.courier ? data.courier.progress : 0;
+  tracker.courierMarker.setLatLng(pointAlongRoute(tracker.route, progress));
+
+  const eta = document.getElementById(`eta-${orderId}`);
+  if (!eta) return;
+  if (data.order.status === 'out_for_delivery') {
+    eta.textContent = data.etaMinutes > 0 ? `Arriving in about ${data.etaMinutes} min` : 'Arriving any moment';
+  } else {
+    eta.textContent = 'Still in the kitchen';
+  }
+}
+
+async function pollTrack(orderId) {
+  const tracker = trackers.get(orderId);
+  if (!tracker || document.hidden) return;
+
+  const data = await api(`track_order.php?orderId=${orderId}`);
+  if (!data.success || !data.trackable) return;
+
+  // The admin panel moved this order along, so the card itself is now out of
+  // date — re-render everything rather than patching one marker.
+  if (data.order.status !== tracker.status) {
+    loadHistory();
+    return;
+  }
+  applyTrack(orderId, data);
+}
+
+// ── Page ──
+
 function show(id, visible) {
   const el = document.getElementById(id);
   if (el) el.hidden = !visible;
@@ -129,6 +230,7 @@ async function loadHistory() {
   const data = await api('history.php');
 
   show('history-loading', false);
+  destroyTrackers();
 
   if (!data.success) {
     // 401 is not an error to apologise for — it just means "log in first".
@@ -148,6 +250,8 @@ async function loadHistory() {
   show('history-empty', orders.length === 0);
   show('history-orders', orders.length > 0);
   document.getElementById('history-orders').innerHTML = orders.map(orderCard).join('');
+
+  orders.filter(isTrackable).forEach(initTracker);
 }
 
 document.addEventListener('DOMContentLoaded', loadHistory);

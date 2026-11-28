@@ -3,10 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 const HISTORY_LIMIT = 50;
 
-if (empty($_SESSION['user']['id'])) {
-    fail('Please log in to view your orders', 401);
-}
-$userId = (int) $_SESSION['user']['id'];
+$userId = requireLogin();
 
 // The WHERE clause is the whole access-control story: a user can only ever
 // read rows whose user_id is their own session's. No order id is accepted

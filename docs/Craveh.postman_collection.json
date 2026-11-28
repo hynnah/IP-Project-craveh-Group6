@@ -1,0 +1,444 @@
+{
+  "info": {
+    "name": "Craveh API — Group 6 (IT 3206N)",
+    "description": "REST API for Craveh, a food delivery system built for Integrative Programming.\n\n## Getting started\n\n1. Start Apache and MySQL in XAMPP.\n2. Run **Auth → Login**. Its test script captures the JWT into the `token` collection variable, so every other request is authenticated automatically.\n3. Everything else can then be run in any order.\n\n## Authentication\n\nThe API is stateless. There is no login cookie: each request proves who it is with `Authorization: Bearer <token>`, set at the collection level and inherited by every request below.\n\nTokens are HS256 JWTs valid for 2 hours. If requests start returning 401, run Login again.\n\n## Conventions\n\nEvery endpoint returns JSON. Failures use `{\"success\": false, \"error\": \"...\"}` with a matching HTTP status:\n\n| Status | Meaning |\n|---|---|\n| 400 | the request was malformed |\n| 401 | no usable token |\n| 403 | valid token, insufficient permission |\n| 404 | not found, or not yours |\n| 409 | conflicts with current state |\n| 502 | an upstream provider could not be reached |",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/IP-Project-craveh-Group6/api",
+      "type": "string"
+    },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "email", "value": "22102596@usc.edu.ph", "type": "string" },
+    { "key": "password", "value": "changeme", "type": "string" },
+    { "key": "orderId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Identity and tokens. The security boundary of the whole API.",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "",
+                  "pm.test('returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('issues a bearer token', () => {",
+                  "    pm.expect(data.token, 'token').to.be.a('string');",
+                  "    pm.expect(data.tokenType).to.eql('Bearer');",
+                  "});",
+                  "",
+                  "// Capture the token so every other request in this collection",
+                  "// is authenticated without copying it by hand.",
+                  "if (data.token) {",
+                  "    pm.collectionVariables.set('token', data.token);",
+                  "    console.log('Token stored, expires in ' + data.expiresIn + 's');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/login.php", "host": ["{{baseUrl}}"], "path": ["login.php"] },
+            "description": "Exchanges email and password for a JWT.\n\nReturns `token`, `tokenType`, `expiresIn`, the user profile, and any cart saved at the last logout.\n\nAn account created through Google has no password hash and returns **409** telling the caller to use Google instead — more useful than a generic \"invalid credentials\"."
+          }
+        },
+        {
+          "name": "Sign up",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Test Customer\",\n    \"email\": \"test.customer@example.com\",\n    \"password\": \"test1234\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/signup.php", "host": ["{{baseUrl}}"], "path": ["signup.php"] },
+            "description": "Creates a customer account and returns a token, so a new user is signed in immediately.\n\nPasswords are stored with `password_hash()` and never returned. Duplicate email returns **409**."
+          }
+        },
+        {
+          "name": "Sign in with Google",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"credential\": \"PASTE_A_GOOGLE_ID_TOKEN_HERE\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/google_login.php", "host": ["{{baseUrl}}"], "path": ["google_login.php"] },
+            "description": "Verifies a Google ID token server-side, then issues one of our own.\n\nThree checks decide acceptance: the token was issued by Google, its `aud` matches **this** application's client ID, and the email is verified. The `aud` check is the one that matters most — a token minted for another site is still a perfectly valid Google token.\n\nIdentity is resolved on Google's `sub` first and email second, so an existing password account is **linked** rather than duplicated.\n\nTokens are short-lived, so this is easier to exercise in the browser than in Postman."
+          }
+        },
+        {
+          "name": "Current session",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/session.php", "host": ["{{baseUrl}}"], "path": ["session.php"] },
+            "description": "Who the bearer token belongs to, plus the current cart.\n\nNo token is not an error: it returns `user: null`, because a guest is a legitimate caller with a legitimate cart."
+          }
+        },
+        {
+          "name": "Public config",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": { "raw": "{{baseUrl}}/auth_config.php", "host": ["{{baseUrl}}"], "path": ["auth_config.php"] },
+            "description": "Front-end settings that are safe to publish — currently the Google client ID, which ships inside the page anyway.\n\nDeliberately unauthenticated, and deliberately holds nothing secret."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{baseUrl}}/logout.php", "host": ["{{baseUrl}}"], "path": ["logout.php"] },
+            "description": "Saves the cart for next time and clears the guest cart.\n\nThere is no server session to destroy: logging out means the client discards its token. A token already issued stays valid until it expires — the trade-off stateless auth makes, which is why the lifetime is only 2 hours."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Security",
+      "description": "Requests that demonstrate the API refuses what it should.",
+      "item": [
+        {
+          "name": "Protected endpoint without a token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects an unauthenticated request', () => pm.response.to.have.status(401));",
+                  "pm.test('explains why', () => {",
+                  "    pm.expect(pm.response.json().error).to.include('Authentication');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": { "raw": "{{baseUrl}}/history.php", "host": ["{{baseUrl}}"], "path": ["history.php"] },
+            "description": "The same endpoint as **Orders → Order history**, with the Authorization header deliberately removed.\n\nExpect **401**. Run the two side by side to show that protection comes from the token and nothing else."
+          }
+        },
+        {
+          "name": "Admin endpoint as a customer → 403",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=get_stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "get_stats" }]
+            },
+            "description": "With a token for a customer account this returns **403**, not 401 — the credentials were fine, the permission was not.\n\nThe role is read from the database on every request rather than taken from the token, so revoking an administrator takes effect immediately instead of when their token expires."
+          }
+        },
+        {
+          "name": "Webhook with a bad signature → 401",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Craveh-Signature", "value": "0000000000000000000000000000000000000000000000000000000000000000" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": \"evt_forged\",\n    \"type\": \"payment.paid\",\n    \"data\": { \"reference\": \"mock_forged\", \"amount\": 999.00 }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/payment_webhook.php", "host": ["{{baseUrl}}"], "path": ["payment_webhook.php"] },
+            "description": "An unsigned \"this order is paid\" message, rejected before it reaches the database.\n\nThe signature is checked against the **raw** request body with `hash_equals()`, which compares in constant time — a byte-by-byte comparison leaks, through how long it took, how much of a forged signature was correct."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu & Cart",
+      "item": [
+        {
+          "name": "List menu items",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": { "raw": "{{baseUrl}}/menu_items.php", "host": ["{{baseUrl}}"], "path": ["menu_items.php"] },
+            "description": "Every item where `is_available = 1`. Public — browsing the menu needs no account."
+          }
+        },
+        {
+          "name": "Save cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"save\",\n    \"cart\": [\n        { \"id\": \"1\", \"name\": \"Chicken Wings\", \"price\": 89.00, \"quantity\": 2 }\n    ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/cart.php", "host": ["{{baseUrl}}"], "path": ["cart.php"] },
+            "description": "Stores the cart. Works for guests too — only the persistence to `user_carts` needs a token.\n\nPrices sent here are for display only. The order endpoint ignores them and reads from the database."
+          }
+        },
+        {
+          "name": "Get cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n    \"action\": \"get\"\n}" },
+            "url": { "raw": "{{baseUrl}}/cart.php", "host": ["{{baseUrl}}"], "path": ["cart.php"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Place an order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('order created', () => pm.expect(data.orderId).to.be.a('number'));",
+                  "if (data.orderId) pm.collectionVariables.set('orderId', data.orderId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"address\": \"Talamban, Cebu City, Cebu 6000\",\n    \"phone\": \"09171234567\",\n    \"paymentMethod\": \"cod\",\n    \"lat\": 10.3530,\n    \"lng\": 123.9130,\n    \"items\": [\n        { \"menuItemId\": \"1\", \"quantity\": 2 }\n    ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/save_order.php", "host": ["{{baseUrl}}"], "path": ["save_order.php"] },
+            "description": "Creates an order and its line items in **one transaction** — an order header without its items would be a ₱0 order in the database.\n\nOnly `menuItemId` and `quantity` are trusted. Names and prices are read from `menu_items`, so a client cannot set its own price. Totals are summed in centavos so repeated float addition cannot drift.\n\nIn the same transaction, an `order.created` row is written to the **outbox**. Publishing it to RabbitMQ happens after the commit — if the broker is down, the order still succeeds and the worker publishes it later. `eventPublished` in the response says which happened.\n\n`paymentMethod` is `cod` or `gcash`. `lat`/`lng` are optional; without them the order cannot be tracked on a map."
+          }
+        },
+        {
+          "name": "Order history",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/history.php", "host": ["{{baseUrl}}"], "path": ["history.php"] },
+            "description": "The caller's own orders with their line items, most recent first.\n\nNo order id is accepted from the client — the `WHERE user_id = ?` clause is the entire access-control story, so there is nothing to tamper with.\n\nTwo queries, not one per order: fetching items inside a loop would be N+1."
+          }
+        },
+        {
+          "name": "Track an order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/track_order.php?orderId={{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["track_order.php"],
+              "query": [{ "key": "orderId", "value": "{{orderId}}" }]
+            },
+            "description": "Live delivery state: the store, the destination, the courier's position, and an ETA.\n\nThe courier position is **derived**, not measured — interpolated between the two endpoints from `dispatched_at` and the configured delivery time. Real telemetry would change only the inside of this file; the response contract the map consumes would stay identical.\n\nThe caller sees their own orders; an administrator sees any order. `trackable: false` means the order has no saved coordinates."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "description": "The gateway sits behind a PaymentGateway interface. Switching between the built-in simulator and Xendit Test Mode is one line in config.php; nothing in this folder changes.",
+      "item": [
+        {
+          "name": "Start a payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n    \"orderId\": {{orderId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/create_payment.php", "host": ["{{baseUrl}}"], "path": ["create_payment.php"] },
+            "description": "Opens a gateway checkout for a GCash order and returns the URL to send the customer to.\n\nIdempotent on our side: an attempt that is still `pending` is **reused** rather than duplicated, so double-clicking Pay cannot open two live checkout pages for one order.\n\nRequires the order's `paymentMethod` to be `gcash`. A gateway that cannot be reached returns **502** — the order survives and can be retried or switched to cash."
+          }
+        },
+        {
+          "name": "Payment webhook (valid signature)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Craveh-Signature", "value": "COMPUTE_HMAC_SHA256_OF_BODY_WITH_WEBHOOK_SECRET" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": \"evt_example\",\n    \"type\": \"payment.paid\",\n    \"created_at\": \"2026-11-28T14:00:00Z\",\n    \"data\": {\n        \"reference\": \"mock_REPLACE_WITH_A_REAL_REFERENCE\",\n        \"amount\": 178.00,\n        \"currency\": \"PHP\"\n    }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/payment_webhook.php", "host": ["{{baseUrl}}"], "path": ["payment_webhook.php"] },
+            "description": "**The only endpoint that can mark an order paid.** The customer's browser returning from the gateway proves only that the browser returned — anyone can type the return URL.\n\nNo bearer token: the caller is a payment provider, not a user. The signature is the credential.\n\n**Idempotent.** A provider retries until it gets a 2xx, so the same event arrives more than once. The event is recorded and applied in one transaction, guarded by a UNIQUE key on `(provider, event_id)`:\n\n- a duplicate fails on the key and returns `{\"duplicate\": true}` without touching the order\n- if applying it fails, the rollback removes the event row too, so the next retry is processed rather than swallowed\n\nSending this request twice is the clearest demonstration of idempotency in the project."
+          }
+        },
+        {
+          "name": "Simulator — payment details",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": {
+              "raw": "{{baseUrl}}/mock_pay.php?ref=mock_REPLACE_WITH_A_REAL_REFERENCE",
+              "host": ["{{baseUrl}}"],
+              "path": ["mock_pay.php"],
+              "query": [{ "key": "ref", "value": "mock_REPLACE_WITH_A_REAL_REFERENCE" }]
+            },
+            "description": "Only active while the provider is `mock`; returns **403** otherwise.\n\nConceptually this is not part of Craveh — it stands in for the provider's own servers. Authorisation is the reference itself: 24 random hex characters issued only to the customer who started the payment, which is how hosted checkout links work."
+          }
+        },
+        {
+          "name": "Simulator — authorise or cancel",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"ref\": \"mock_REPLACE_WITH_A_REAL_REFERENCE\",\n    \"outcome\": \"paid\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/mock_pay.php", "host": ["{{baseUrl}}"], "path": ["mock_pay.php"] },
+            "description": "Makes the simulated provider send its signed webhook back to Craveh, exactly as a real gateway would.\n\n`outcome` is `paid` or `failed`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Requires a token for an account whose role is 'admin'. Promote one with:\n\n```sql\nUPDATE users SET role = 'admin' WHERE email = 'you@example.com';\n```",
+      "item": [
+        {
+          "name": "Dashboard statistics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=get_stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "get_stats" }]
+            },
+            "description": "Today's revenue, active orders, orders today, and orders awaiting GCash payment.\n\nRevenue counts delivered orders only — an order that was placed is not money until it arrives."
+          }
+        },
+        {
+          "name": "List orders",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=get_orders&status=&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [
+                { "key": "action", "value": "get_orders" },
+                { "key": "status", "value": "", "description": "pending | confirmed | preparing | out_for_delivery | delivered | cancelled" },
+                { "key": "search", "value": "", "description": "customer name, email, or order id" }
+              ]
+            },
+            "description": "Every order, newest first, capped at 200.\n\nFilters are assembled into the WHERE clause but every value still travels as a bound parameter — never concatenated into SQL."
+          }
+        },
+        {
+          "name": "Order detail",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=get_order&id={{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [
+                { "key": "action", "value": "get_order" },
+                { "key": "id", "value": "{{orderId}}" }
+              ]
+            },
+            "description": "One order with its line items and its full status history — including which system made each change, `admin` or `payment`."
+          }
+        },
+        {
+          "name": "Update order status",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": {{orderId}},\n    \"status\": \"out_for_delivery\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=update_order_status",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "update_order_status" }]
+            },
+            "description": "Advances an order, which is what moves the customer's live tracker.\n\nThe row is locked for the transaction, so two staff on the orders screen cannot both read `preparing` and each write a different next status.\n\n`out_for_delivery` stamps `dispatched_at`, which is what the tracker interpolates from. `delivered` and `cancelled` are terminal and return **409** if you try to move out of them — reopening one would make the audit trail describe something that cannot have happened."
+          }
+        },
+        {
+          "name": "List menu items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=get_menu_items",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "get_menu_items" }]
+            },
+            "description": "Every menu item, including unavailable ones, which the public endpoint hides."
+          }
+        },
+        {
+          "name": "Create or update a menu item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": null,\n    \"name\": \"Mango Shake\",\n    \"description\": \"Fresh Cebu mangoes, blended\",\n    \"price\": 95.00,\n    \"category\": \"Beverages\",\n    \"image\": \"\",\n    \"isAvailable\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=save_menu_item",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "save_menu_item" }]
+            },
+            "description": "`id: null` creates; an existing id updates."
+          }
+        },
+        {
+          "name": "Delete a menu item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n    \"id\": 999\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/admin.php?action=delete_menu_item",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin.php"],
+              "query": [{ "key": "action", "value": "delete_menu_item" }]
+            },
+            "description": "Refuses with **409** if the item belongs to an order still in progress — `order_items` keeps the name and price it was bought at, so past orders are never corrupted, but disrupting an order being cooked right now is another matter. Mark it unavailable instead."
+          }
+        }
+      ]
+    }
+  ]
+}

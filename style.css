@@ -1281,3 +1281,55 @@ body {
   content: ''; flex: 1; height: 1px; background: var(--border);
 }
 .google-signin { display: flex; justify-content: center; }
+
+/* ── Delivery map (Leaflet + OpenStreetMap) ── */
+.map-hint { font-size: 0.85rem; color: var(--muted-foreground); margin-bottom: 0.75rem; line-height: 1.5; }
+.map-search { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+.map-search input {
+  flex: 1 1 220px; padding: 0.7rem 0.85rem; border: 1.5px solid var(--border);
+  border-radius: 10px; font-family: inherit; font-size: 0.9rem; background: var(--background);
+  color: var(--foreground);
+}
+.map-search input:focus { outline: none; border-color: var(--primary); }
+.map-search .btn { flex: 0 0 auto; padding: 0.7rem 1rem; font-size: 0.85rem; }
+.map-results {
+  list-style: none; margin: 0 0 0.6rem; padding: 0;
+  border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden;
+  max-height: 190px; overflow-y: auto; background: var(--background);
+}
+.map-results li + li { border-top: 1px solid var(--border); }
+.map-result {
+  display: block; width: 100%; text-align: left; padding: 0.6rem 0.85rem;
+  background: none; border: 0; cursor: pointer; font-family: inherit;
+  font-size: 0.82rem; color: var(--foreground); line-height: 1.4;
+}
+.map-result:hover { background: var(--secondary); }
+.map-result-empty { padding: 0.75rem 0.85rem; font-size: 0.82rem; color: var(--muted-foreground); }
+.map-canvas {
+  height: 320px; border-radius: var(--radius); overflow: hidden;
+  border: 1.5px solid var(--border); z-index: 0;
+}
+.map-coords { margin-top: 0.5rem; font-size: 0.78rem; color: var(--muted-foreground); }
+
+/* Coloured map markers, so no icon images are needed */
+.map-pin-inner {
+  width: 30px; height: 30px; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; font-size: 15px;
+  border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+/* Tracker on the order history card */
+.order-track { margin: 0.75rem 0; }
+.order-track-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.4rem;
+}
+.order-track-title {
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.3px; color: var(--muted-foreground);
+}
+.order-track-eta { font-size: 0.8rem; font-weight: 600; color: var(--primary); }
+.order-map {
+  height: 230px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border); z-index: 0;
+}

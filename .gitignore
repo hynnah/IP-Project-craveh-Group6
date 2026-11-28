@@ -10,3 +10,9 @@ database/private/
 
 # Uploaded menu images
 uploads/menu/*
+
+# Per-install JWT signing key, generated on first use
+api/.jwt_secret
+
+# Worker output
+worker/notifications.log

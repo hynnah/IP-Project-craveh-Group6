@@ -32,7 +32,7 @@ $stmt->bind_param('sss', $email, $hash, $name);
 if (!$stmt->execute()) {
     fail('Could not create account', 500);
 }
-$userId = $stmt->insert_id;
+$userId = (int) $stmt->insert_id;
 $stmt->close();
 
 $stmt = $conn->prepare('SELECT id, email, name, phone, delivery_address, created_at FROM users WHERE id = ?');
@@ -41,9 +41,10 @@ $stmt->execute();
 $user = decodeUserAddress($stmt->get_result()->fetch_assoc());
 $stmt->close();
 
-session_regenerate_id(true);
-$_SESSION['user'] = $user;
 // Keep anything the guest added before signing up.
-$_SESSION['cart'] = $_SESSION['cart'] ?? [];
+$cart = $_SESSION['cart'] ?? [];
 
-respond(['success' => true, 'user' => $user]);
+respond(array_merge(
+    ['success' => true, 'user' => $user, 'cart' => $cart],
+    issueTokenFor($userId, $user['email'])
+));

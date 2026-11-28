@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Craveh Admin</title>
+  <link rel="stylesheet" href="admin-app.css">
+</head>
+<body>
+
+<header class="admin-topnav">
+  <a href="admin-dashboard.html" class="admin-logo">
+    <span class="admin-logo-name">craveh</span>
+    <span class="admin-logo-badge">Admin</span>
+  </a>
+  <div class="admin-nav-right">
+    <span class="admin-nav-welcome" id="adminName"></span>
+    <a href="../menu.html" class="admin-nav-btn">Storefront</a>
+    <button onclick="adminLogout()" class="admin-nav-btn logout">Logout</button>
+  </div>
+</header>
+
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-section">
+      <span class="admin-sidebar-label">Navigation</span>
+      <a href="admin-dashboard.html" class="admin-sidebar-link active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a href="admin-orders.html" class="admin-sidebar-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Orders
+      </a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <div class="admin-page-header">
+      <div>
+        <h1 class="admin-page-title">Dashboard</h1>
+        <p class="admin-page-subtitle">Today at a glance</p>
+      </div>
+    </div>
+
+    <div id="messageContainer"></div>
+
+    <div class="admin-stats-row">
+      <div class="admin-stat-card">
+        <div class="admin-stat-icon revenue">₱</div>
+        <div>
+          <span class="admin-stat-label">Revenue Today</span>
+          <span class="admin-stat-value" id="statRevenue">—</span>
+        </div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="admin-stat-icon pending">⏳</div>
+        <div>
+          <span class="admin-stat-label">Active Orders</span>
+          <span class="admin-stat-value" id="statPending">—</span>
+        </div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="admin-stat-icon today">📦</div>
+        <div>
+          <span class="admin-stat-label">Orders Today</span>
+          <span class="admin-stat-value" id="statToday">—</span>
+        </div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="admin-stat-icon pending">💳</div>
+        <div>
+          <span class="admin-stat-label">Awaiting Payment</span>
+          <span class="admin-stat-value" id="statAwaiting">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Recent Orders</span>
+        <a href="admin-orders.html" class="admin-view-all">View all</a>
+      </div>
+      <div id="recentOrders">
+        <div class="admin-loading-state">Loading…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="admin-common.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (!(await requireAdminSession())) return;
+    loadStats();
+  });
+
+  async function loadStats() {
+    const data = await adminApi('get_stats');
+    if (!data.success) return showMessage(data.error || 'Failed to load statistics', 'error');
+
+    document.getElementById('statRevenue').textContent = '₱' + Number(data.todayRevenue).toFixed(2);
+    document.getElementById('statPending').textContent = data.pendingOrders;
+    document.getElementById('statToday').textContent = data.totalOrdersToday;
+    document.getElementById('statAwaiting').textContent = data.awaitingPayment;
+
+    const container = document.getElementById('recentOrders');
+    if (!data.recentOrders.length) {
+      container.innerHTML = '<div class="admin-empty-state">No orders yet</div>';
+      return;
+    }
+    container.innerHTML = data.recentOrders.map(order => `
+      <div class="admin-item-row">
+        <span class="admin-item-name">
+          #${order.id} · ${esc(order.customerName)}
+          <span class="badge badge-${esc(order.status)}" style="margin-left:.5rem">${fmt(order.status)}</span>
+        </span>
+        <span class="admin-item-price">₱${Number(order.total).toFixed(2)}</span>
+      </div>`).join('');
+  }
+
+  setInterval(() => { if (!document.hidden) loadStats(); }, 30000);
+</script>
+</body>
+</html>

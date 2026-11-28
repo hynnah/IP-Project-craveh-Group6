@@ -6,6 +6,12 @@ const DRAFT_KEY = 'craveh-checkout-draft';
 
 let currentUser = null;
 
+// Delivery pin. Null is allowed — the order still goes through, it just
+// cannot be tracked on a map afterwards.
+let deliveryPin = null;
+let checkoutMap = null;
+let pinMarker = null;
+
 function field(name) {
   return document.getElementById('co-' + name);
 }
@@ -151,6 +157,123 @@ function showPaymentUnavailable(orderId, error) {
     </div>`;
 }
 
+// ── Delivery pin ──
+
+function setPin(lat, lng, label) {
+  deliveryPin = { lat, lng };
+  const position = [lat, lng];
+
+  if (!pinMarker) {
+    pinMarker = L.marker(position, { icon: ICON_HOME(), draggable: true }).addTo(checkoutMap);
+    // Dragging is the authoritative input: a geocoder gets you to the street,
+    // the customer knows which gate is theirs.
+    pinMarker.on('dragend', () => {
+      const { lat: dLat, lng: dLng } = pinMarker.getLatLng();
+      deliveryPin = { lat: dLat, lng: dLng };
+      describePin('Pin moved');
+    });
+  } else {
+    pinMarker.setLatLng(position);
+  }
+
+  checkoutMap.setView(position, 17);
+  describePin(label);
+}
+
+function describePin(label) {
+  const el = document.getElementById('map-coords');
+  if (!deliveryPin) {
+    el.textContent = 'No location pinned yet — live tracking will be unavailable.';
+    return;
+  }
+  const coords = `${deliveryPin.lat.toFixed(5)}, ${deliveryPin.lng.toFixed(5)}`;
+  el.textContent = label ? `${label} · ${coords}` : coords;
+}
+
+async function searchForAddress() {
+  const input = document.getElementById('map-search-input');
+  const list = document.getElementById('map-results');
+  const button = document.getElementById('map-search-btn');
+  const query = input.value.trim();
+
+  if (query.length < 3) {
+    list.hidden = true;
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Searching…';
+  const results = await geocodeAddress(query);
+  button.disabled = false;
+  button.textContent = 'Search';
+
+  if (!results.length) {
+    list.innerHTML = '<li class="map-result-empty">No matches. Try a nearby landmark, or drag the pin yourself.</li>';
+    list.hidden = false;
+    return;
+  }
+
+  list.innerHTML = results
+    .map((r, i) => `<li><button type="button" class="map-result" data-index="${i}">${escapeHtml(r.label)}</button></li>`)
+    .join('');
+  list.hidden = false;
+
+  list.querySelectorAll('.map-result').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const match = results[Number(btn.dataset.index)];
+      setPin(match.lat, match.lng, 'Pinned');
+      list.hidden = true;
+    });
+  });
+}
+
+function useCurrentLocation() {
+  const button = document.getElementById('map-locate-btn');
+  if (!navigator.geolocation) {
+    describePin('Your browser cannot share a location');
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'Locating…';
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      button.disabled = false;
+      button.textContent = 'Use my location';
+      setPin(position.coords.latitude, position.coords.longitude, 'Current location');
+    },
+    () => {
+      button.disabled = false;
+      button.textContent = 'Use my location';
+      describePin('Location permission denied — search or drag the pin instead');
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function initCheckoutMap() {
+  if (checkoutMap) {
+    // Leaflet measures the container when it is created; if the section was
+    // hidden at the time it renders as a grey box until told to re-measure.
+    checkoutMap.invalidateSize();
+    return;
+  }
+  checkoutMap = baseMap('checkout-map');
+
+  // Clicking the map is the fastest way to correct a pin.
+  checkoutMap.on('click', e => setPin(e.latlng.lat, e.latlng.lng, 'Pinned'));
+
+  document.getElementById('map-search-btn').addEventListener('click', searchForAddress);
+  document.getElementById('map-locate-btn').addEventListener('click', useCurrentLocation);
+  document.getElementById('map-search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchForAddress();
+    }
+  });
+
+  setTimeout(() => checkoutMap.invalidateSize(), 0);
+}
+
 async function handlePlaceOrder() {
   const orderError = document.getElementById('order-error');
   orderError.textContent = '';
@@ -174,6 +297,8 @@ async function handlePlaceOrder() {
     address: buildAddress(values),
     phone: values.phone,
     paymentMethod,
+    lat: deliveryPin ? deliveryPin.lat : '',
+    lng: deliveryPin ? deliveryPin.lng : '',
     items: cart.map(item => ({ menuItemId: item.id, name: item.name, price: item.price, quantity: item.quantity })),
   });
 
@@ -216,6 +341,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   renderCart();
   restoreDraft();
+
+  // The map lives inside #checkout-details, which is hidden on an empty cart.
+  if (cart.length) initCheckoutMap();
 
   document.getElementById('place-order-btn').addEventListener('click', handlePlaceOrder);
 
