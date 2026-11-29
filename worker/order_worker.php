@@ -129,9 +129,14 @@ function handleOrderCreated(mysqli $conn, array $data): string {
     $stmt->execute();
     $stmt->close();
 
-    return $result['ok']
-        ? "notified {$order['email']} about order #$orderId"
-        : "FAILED to notify about order #$orderId: {$result['error']}";
+    if (!$result['ok']) {
+        return "FAILED to record notification for order #$orderId: {$result['error']}";
+    }
+    // Say what actually happened. 'log' means the message was written to a
+    // file because no email provider is configured — not that mail was sent.
+    return $result['provider'] === 'log'
+        ? "order #$orderId: notification written to notifications.log (no email provider configured)"
+        : "order #$orderId: emailed {$order['email']} via {$result['provider']}";
 }
 
 function processMessage(mysqli $conn, array $message): string {
