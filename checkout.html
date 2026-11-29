@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Checkout - Craveh</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -111,6 +112,27 @@
       <div class="checkout-section">
         <div class="checkout-step-header">
           <div class="checkout-step-number">3</div>
+          <h3>Pin Your Location</h3>
+        </div>
+        <p class="map-hint">
+          Search for your address or drag the pin to the exact spot. This is the
+          point your courier is routed to — without it, live tracking is unavailable.
+        </p>
+
+        <div class="map-search">
+          <input type="text" id="map-search-input" placeholder="Search a place or address in the Philippines">
+          <button type="button" class="btn btn-secondary" id="map-search-btn">Search</button>
+          <button type="button" class="btn btn-secondary" id="map-locate-btn" title="Use my current location">Use my location</button>
+        </div>
+        <ul class="map-results" id="map-results" hidden></ul>
+
+        <div class="map-canvas" id="checkout-map"></div>
+        <p class="map-coords" id="map-coords">No location pinned yet — live tracking will be unavailable.</p>
+      </div>
+
+      <div class="checkout-section">
+        <div class="checkout-step-header">
+          <div class="checkout-step-number">4</div>
           <h3>Payment Method</h3>
         </div>
 
@@ -149,7 +171,9 @@
   </main>
 
   <footer class="footer"><div class="container">&copy; 2026 <span class="footer-brand">Craveh</span>. All rights reserved.</div></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="assets/js/common.js"></script>
+  <script src="assets/js/map.js"></script>
   <script src="assets/js/checkout.js"></script>
 </body>
 </html>

@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 870" width="1160" height="870" font-family="Segoe UI, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-end">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5c5f66"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-end">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-end">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-end">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/>
+    </marker>
+    <style>
+      .title   { font-size: 23px; font-weight: 700; fill: #1f2328; }
+      .sub     { font-size: 13px; fill: #6b7280; }
+      .zone    { font-size: 11px; font-weight: 700; letter-spacing: 1.3px; }
+      .boxname { font-size: 14px; font-weight: 700; fill: #1f2328; }
+      .item    { font-size: 11.5px; fill: #4b5563; }
+      .mono    { font-size: 11px; fill: #4b5563; font-family: Consolas, Menlo, monospace; }
+      .edge    { font-size: 10.5px; fill: #5c5f66; }
+      .edgeG   { font-size: 10.5px; fill: #2f9e44; }
+      .edgeP   { font-size: 10.5px; fill: #7048e8; }
+      .edgeB   { font-size: 10.5px; fill: #1971c2; }
+    </style>
+  </defs>
+
+  <rect width="1160" height="870" fill="#fdfdfb"/>
+
+  <text x="40" y="44" class="title">Craveh — System Architecture</text>
+  <text x="40" y="66" class="sub">Food delivery system · Integrative Programming (IT 3206N) · Group 6</text>
+  <line x1="40" y1="80" x2="1120" y2="80" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- ============ CLIENT TIER ============ -->
+  <text x="40" y="112" class="zone" fill="#ff6b35">CLIENT</text>
+
+  <rect x="40" y="124" width="268" height="118" rx="10" fill="#fff" stroke="#ff6b35" stroke-width="1.8"/>
+  <text x="58" y="148" class="boxname">Admin Browser</text>
+  <text x="58" y="168" class="item">dashboard · order management</text>
+  <text x="58" y="188" class="item">advances order status, which</text>
+  <text x="58" y="206" class="item">drives the customer's tracker</text>
+  <text x="58" y="228" class="mono">same token · role checked server-side</text>
+
+  <rect x="328" y="124" width="300" height="118" rx="10" fill="#fff" stroke="#ff6b35" stroke-width="1.8"/>
+  <text x="346" y="148" class="boxname">Customer Browser</text>
+  <text x="346" y="168" class="item">menu · checkout · order history</text>
+  <text x="346" y="188" class="item">HTML + CSS + vanilla JavaScript</text>
+  <text x="346" y="206" class="item">Leaflet map — delivery pin &amp; live tracker</text>
+  <text x="346" y="228" class="mono">localStorage: JWT bearer token</text>
+
+  <!-- ============ API TIER ============ -->
+  <text x="40" y="296" class="zone" fill="#ff6b35">APPLICATION · XAMPP (APACHE + PHP 8)</text>
+
+  <rect x="40" y="308" width="588" height="196" rx="10" fill="#fff" stroke="#ff6b35" stroke-width="1.8"/>
+
+  <rect x="58" y="326" width="552" height="44" rx="7" fill="#fff5f1" stroke="#ff6b35" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="72" y="344" class="boxname" font-size="12.5">Security layer — bootstrap.php + jwt.php</text>
+  <text x="72" y="362" class="mono">verifies Authorization: Bearer &lt;JWT, HS256&gt; · role read from DB per request</text>
+
+  <rect x="58" y="382" width="174" height="52" rx="7" fill="#fafafa" stroke="#d1d5db"/>
+  <text x="70" y="401" class="boxname" font-size="12.5">Auth API</text>
+  <text x="70" y="418" class="mono">login · signup · google</text>
+
+  <rect x="247" y="382" width="174" height="52" rx="7" fill="#fafafa" stroke="#d1d5db"/>
+  <text x="259" y="401" class="boxname" font-size="12.5">Orders API</text>
+  <text x="259" y="418" class="mono">save · history · track</text>
+
+  <rect x="436" y="382" width="174" height="52" rx="7" fill="#fafafa" stroke="#d1d5db"/>
+  <text x="448" y="401" class="boxname" font-size="12.5">Admin API</text>
+  <text x="448" y="418" class="mono">stats · orders · menu</text>
+
+  <rect x="58" y="446" width="268" height="46" rx="7" fill="#fafafa" stroke="#d1d5db"/>
+  <text x="70" y="464" class="boxname" font-size="12.5">Menu &amp; Cart API</text>
+  <text x="70" y="481" class="mono">menu_items · cart</text>
+
+  <rect x="342" y="446" width="268" height="46" rx="7" fill="#f6f3ff" stroke="#7048e8"/>
+  <text x="354" y="464" class="boxname" font-size="12.5">Payments — PaymentGateway interface</text>
+  <text x="354" y="481" class="mono">create_payment · payment_webhook</text>
+
+  <!-- ============ DATA ============ -->
+  <text x="40" y="560" class="zone" fill="#1971c2">DATA</text>
+
+  <rect x="40" y="572" width="294" height="196" rx="10" fill="#fff" stroke="#1971c2" stroke-width="1.8"/>
+  <text x="58" y="596" class="boxname">MySQL — craveh_group6</text>
+  <text x="58" y="616" class="item">SQL · mysqli prepared statements</text>
+  <line x1="58" y1="626" x2="316" y2="626" stroke="#e5e7eb"/>
+  <text x="58" y="646" class="mono">users · menu_items</text>
+  <text x="58" y="664" class="mono">orders · order_items · user_carts</text>
+  <text x="58" y="682" class="mono">payments · webhook_events</text>
+  <text x="58" y="700" class="mono">order_status_history</text>
+  <text x="58" y="718" class="mono">outbox · notifications</text>
+  <text x="58" y="742" class="item" font-style="italic">outbox is written inside the order</text>
+  <text x="58" y="758" class="item" font-style="italic">transaction — no event can be lost</text>
+
+  <!-- ============ ASYNC ============ -->
+  <text x="358" y="560" class="zone" fill="#7048e8">ASYNCHRONOUS PROCESSING</text>
+
+  <rect x="358" y="572" width="270" height="86" rx="10" fill="#fff" stroke="#7048e8" stroke-width="1.8"/>
+  <text x="376" y="596" class="boxname">RabbitMQ</text>
+  <text x="376" y="616" class="item">message broker</text>
+  <text x="376" y="634" class="mono">queue: craveh.orders</text>
+  <text x="376" y="651" class="mono">HTTP management API</text>
+
+  <rect x="358" y="682" width="270" height="86" rx="10" fill="#fff" stroke="#7048e8" stroke-width="1.8"/>
+  <text x="376" y="706" class="boxname">Notification Worker</text>
+  <text x="376" y="726" class="item">PHP CLI · long-running process</text>
+  <text x="376" y="744" class="item">consumes order.created</text>
+  <text x="376" y="761" class="mono">writes notifications · retries outbox</text>
+
+  <!-- ============ EXTERNAL ============ -->
+  <text x="716" y="112" class="zone" fill="#2f9e44">EXTERNAL SERVICES</text>
+
+  <rect x="716" y="124" width="404" height="112" rx="10" fill="#fff" stroke="#2f9e44" stroke-width="1.8"/>
+  <text x="734" y="148" class="boxname">Google Identity Services</text>
+  <text x="734" y="168" class="item">OAuth 2.0 — browser receives a signed ID token</text>
+  <text x="734" y="188" class="item">server verifies issuer, audience and email_verified</text>
+  <text x="734" y="208" class="item">matched on Google's stable `sub` first, so an existing</text>
+  <text x="734" y="226" class="item">account is linked rather than duplicated</text>
+
+  <rect x="716" y="262" width="404" height="112" rx="10" fill="#fff" stroke="#2f9e44" stroke-width="1.8"/>
+  <text x="734" y="286" class="boxname">OpenStreetMap stack</text>
+  <text x="734" y="306" class="item">Nominatim — address → coordinates (geocoding)</text>
+  <text x="734" y="326" class="item">OSRM — road route between store and destination</text>
+  <text x="734" y="346" class="item">OSM tiles — base map imagery</text>
+  <text x="734" y="364" class="item">no API key, no billing account, no quota to exhaust</text>
+
+  <rect x="716" y="400" width="404" height="112" rx="10" fill="#fff" stroke="#2f9e44" stroke-width="1.8"/>
+  <text x="734" y="424" class="boxname">Payment Gateway</text>
+  <text x="734" y="444" class="item">GCash simulator (built-in) or Xendit Test Mode</text>
+  <text x="734" y="464" class="item">chosen by one line of config — the order pipeline</text>
+  <text x="734" y="482" class="item">never learns which provider is in use</text>
+  <text x="734" y="502" class="mono">the signed webhook is the only source of truth</text>
+
+  <rect x="716" y="572" width="404" height="86" rx="10" fill="#fff" stroke="#2f9e44" stroke-width="1.8"/>
+  <text x="734" y="596" class="boxname">CloudAMQP</text>
+  <text x="734" y="616" class="item">managed RabbitMQ hosting · Little Lemur plan</text>
+  <text x="734" y="634" class="item">durable queue survives a worker restart</text>
+  <text x="734" y="652" class="item">backlog visible in the RabbitMQ Manager UI</text>
+
+  <!-- ============ EDGES ============ -->
+
+  <!-- admin browser -> API -->
+  <path d="M174 242 L174 308" stroke="#5c5f66" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <text x="62" y="270" class="edge">same token,</text>
+  <text x="62" y="284" class="edge">role-gated</text>
+
+  <!-- customer browser -> API -->
+  <path d="M478 242 L478 308" stroke="#5c5f66" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <text x="488" y="270" class="edge">JSON over HTTP</text>
+  <text x="488" y="284" class="edge">Authorization: Bearer</text>
+
+  <!-- customer browser -> Google -->
+  <path d="M628 166 L716 166" stroke="#2f9e44" stroke-width="1.6" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="634" y="158" class="edgeG">sign-in</text>
+
+  <!-- customer browser -> OSM -->
+  <path d="M628 212 C 668 212, 676 292, 716 292" stroke="#2f9e44" stroke-width="1.6" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="734" y="252" class="edgeG">geocode · route · tiles</text>
+
+  <!-- API -> Google (verify) -->
+  <path d="M628 338 C 676 338, 684 226, 716 212" stroke="#2f9e44" stroke-width="1.6" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="634" y="330" class="edgeG">verify ID token</text>
+
+  <!-- API -> gateway -->
+  <path d="M628 456 L716 456" stroke="#2f9e44" stroke-width="1.6" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="634" y="448" class="edgeG">open checkout</text>
+
+  <!-- gateway -> API (webhook) -->
+  <path d="M716 486 L628 486" stroke="#2f9e44" stroke-width="1.6" fill="none" marker-end="url(#arrowGreen)" stroke-dasharray="5 3"/>
+  <text x="634" y="500" class="edgeG">signed webhook</text>
+
+  <!-- API -> MySQL -->
+  <path d="M174 504 L174 572" stroke="#1971c2" stroke-width="1.6" fill="none" marker-end="url(#arrowBlue)"/>
+  <text x="182" y="528" class="edgeB">prepared statements</text>
+  <text x="182" y="542" class="edgeB">transactions · row locks</text>
+
+  <!-- API -> RabbitMQ -->
+  <path d="M498 504 L498 572" stroke="#7048e8" stroke-width="1.6" fill="none" marker-end="url(#arrowPurple)"/>
+  <text x="506" y="536" class="edgeP">publish order.created</text>
+
+  <!-- RabbitMQ -> Worker -->
+  <path d="M498 658 L498 682" stroke="#7048e8" stroke-width="1.6" fill="none" marker-end="url(#arrowPurple)"/>
+  <text x="506" y="675" class="edgeP">consume</text>
+
+  <!-- Worker -> MySQL -->
+  <path d="M358 722 L334 722" stroke="#1971c2" stroke-width="1.6" fill="none" marker-end="url(#arrowBlue)"/>
+
+  <!-- RabbitMQ hosted on CloudAMQP -->
+  <path d="M628 606 L716 606" stroke="#2f9e44" stroke-width="1.4" fill="none" marker-end="url(#arrowGreen)" stroke-dasharray="4 3"/>
+  <text x="636" y="598" class="edgeG">hosted on</text>
+
+  <!-- ============ LEGEND ============ -->
+  <line x1="40" y1="804" x2="1120" y2="804" stroke="#e5e7eb"/>
+  <text x="40" y="830" class="zone" fill="#6b7280">LEGEND</text>
+
+  <line x1="124" y1="826" x2="156" y2="826" stroke="#5c5f66" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="162" y="830" class="edge">synchronous request / response</text>
+
+  <line x1="356" y1="826" x2="388" y2="826" stroke="#7048e8" stroke-width="1.6" marker-end="url(#arrowPurple)"/>
+  <text x="394" y="830" class="edgeP">asynchronous message</text>
+
+  <line x1="550" y1="826" x2="582" y2="826" stroke="#2f9e44" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrowGreen)"/>
+  <text x="588" y="830" class="edgeG">inbound callback (webhook)</text>
+
+  <line x1="792" y1="826" x2="824" y2="826" stroke="#1971c2" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+  <text x="830" y="830" class="edgeB">database read / write</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphN2E2NzEzMC0yMTc3LTQwNWUtYThhYi02ZGZiODhhZGY4MjkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLGmiwPrto4hxGBfEe/BxPQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowYjYxZGViYy0yZWVlLTRhZjAtYmI1Yy1iOWMxMGYxNzFiYWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo1N0JCY8maVgC+WqkQxidWgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg7P7nuVGTPXcfgWi1ado9ZiCJq2uxWUE68BUyu3pXwOqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMkGMLq2KhipNAyMCiCZFlIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN0eP6SYaLm1Dn729zt9on3b6T4EkYSGHHGB1YY2q5TbZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTCcZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE3YTY3MTMwLTIxNzctNDA1ZS1hOGFiLTZkZmI4OGFkZjgyOS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjhiMDUzMWIxLTBlNTUtNDQxNC1hYTRhLWU3YTQwZWE4NTE3Y3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDs/ue5UZM9dx+BaLVp2j1mIImra7FZQTrwFTK7elfA6qJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggge7Caic0yCqh5/Iejhjg28edJTAQlZSPCDVB2Uf/Ah6iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggm5B4qtz0vCvT6c2RwS80HKJhuvJ9CXLTTvcCYRi0pbZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQON2wSUty8vlpnh8yf6QrLJIWm3nVwuw/sc95Vyp00+nSs2XCDzrcyw7qCkH0OjNjW1B4YbLUmsC5pCm5Im9K48=</c2pa:manifest></metadata></svg>

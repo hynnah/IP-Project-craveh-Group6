@@ -142,17 +142,11 @@ $user = decodeUserAddress($user);
 
 // Restore the cart saved at last logout, if any — same behaviour as
 // password login, because it is the same customer either way.
-$stmt = $conn->prepare('SELECT cart_data FROM user_carts WHERE user_id = ?');
-$stmt->bind_param('i', $userId);
-$stmt->execute();
-$row = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$cart = restoreCartFor($userId);
 
-// New session id on privilege change, so a session id captured before login
-// cannot be reused afterwards (session fixation).
-session_regenerate_id(true);
-$_SESSION['user'] = $user;
-$savedCart = $row ? (json_decode($row['cart_data'], true) ?? []) : [];
-$_SESSION['cart'] = $savedCart ?: ($_SESSION['cart'] ?? []);
-
-respond(['success' => true, 'user' => $user]);
+// Google proved who they are; from here on our own token does, exactly as it
+// would after a password login. The two routes converge on one contract.
+respond(array_merge(
+    ['success' => true, 'user' => $user, 'cart' => $cart],
+    issueTokenFor($userId, $user['email'])
+));

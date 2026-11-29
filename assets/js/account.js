@@ -69,6 +69,8 @@ async function handleSubmit(e) {
     error.textContent = data.error || 'Something went wrong. Please try again.';
     return;
   }
+  // The token is the only thing that proves who we are from here on.
+  setToken(data.token);
   // Login may restore a saved cart.
   await completeLogin(data.user, e.target);
 }
@@ -99,6 +101,8 @@ async function handleGoogleCredential(response) {
     error.textContent = data.error || 'Google sign-in failed. Please try again.';
     return;
   }
+  // Google verified the person; our own token carries them from here.
+  setToken(data.token);
   await completeLogin(data.user, document.getElementById('auth-form'));
 }
 
@@ -136,6 +140,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('logout-btn').addEventListener('click', async () => {
     await saveQueue;
     await api('logout.php', {});
+    // Nothing to revoke server-side — logging out means discarding the token.
+    clearToken();
     cart = [];
     updateCartBadge();
     setMode(false);

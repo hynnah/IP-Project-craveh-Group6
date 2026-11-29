@@ -5,10 +5,7 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/payments/gateway.php';
 
-if (empty($_SESSION['user']['id'])) {
-    fail('Please log in to pay for this order', 401);
-}
-$userId = (int) $_SESSION['user']['id'];
+$userId = requireLogin();
 
 $input = readJsonBody();
 $orderId = filter_var($input['orderId'] ?? null, FILTER_VALIDATE_INT);

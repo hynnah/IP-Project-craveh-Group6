@@ -1,14 +1,12 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/broker.php';
 
 const MAX_ORDER_ITEMS = 50;
 const MAX_QUANTITY = 50;
 const PAYMENT_METHODS = ['cod', 'gcash'];
 
-if (empty($_SESSION['user']['id'])) {
-    fail('Please log in to place an order', 401);
-}
-$userId = (int) $_SESSION['user']['id'];
+$userId = requireLogin();
 
 $input = readJsonBody();
 $address = trim((string) ($input['address'] ?? ''));
@@ -135,12 +133,41 @@ try {
     }
     $stmt->close();
 
+    // The transactional outbox. Recording the event here, inside the same
+    // transaction as the order, is what makes "an order was placed" and
+    // "an order.created event exists" a single atomic fact. Publishing to
+    // the broker happens after the commit, because a network call must
+    // never be inside a database transaction.
+    $eventPayload = [
+        'orderId' => $orderId,
+        'userId' => $userId,
+        'total' => $total,
+        'paymentMethod' => $paymentMethod,
+        'itemCount' => count($lines),
+        'placedAt' => gmdate('c'),
+    ];
+    $eventType = 'order.created';
+    $eventJson = json_encode($eventPayload);
+
+    $stmt = $conn->prepare('INSERT INTO outbox (event_type, payload) VALUES (?, ?)');
+    $stmt->bind_param('ss', $eventType, $eventJson);
+    $stmt->execute();
+    $outboxId = (int) $stmt->insert_id;
+    $stmt->close();
+
     $conn->commit();
 } catch (Throwable $e) {
     $conn->rollback();
     error_log('save_order failed: ' . $e);
     fail('Could not save the order', 500);
 }
+
+// Publish now if the broker is reachable. If it is not, the outbox row stays
+// unpublished and the worker picks it up later — the customer's checkout is
+// never held up by, or failed by, a broker being down.
+$published = broker_enabled()
+    ? outbox_try_publish($conn, $outboxId, $eventType, $eventPayload)
+    : false;
 
 // The order holds the whole cart, so empty it.
 $_SESSION['cart'] = [];
@@ -155,4 +182,5 @@ respond([
     'paymentMethod' => $paymentMethod,
     'paymentStatus' => $paymentStatus,
     'total' => $total,
+    'eventPublished' => $published,
 ]);

@@ -43,6 +43,47 @@ $payment_config = [
     ],
 ];
 
+// ── Message broker (CloudAMQP / RabbitMQ) ────────────────────────────
+// Asynchronous work: an order is published here and the worker does the slow
+// part (customer notification) outside the checkout request.
+//
+// From the CloudAMQP console, open your instance and read the AMQP URL:
+//   amqp://USER:PASSWORD@HOST/VHOST
+// On the free Little Lemur plan the user and the vhost are the same string.
+// api_url is the HTTPS management endpoint for that host.
+//
+// Leave enabled => false and nothing breaks: events queue up in the outbox
+// table and the worker publishes them once this is filled in.
+$broker_config = [
+    'enabled' => false,
+    'api_url' => 'https://YOUR_HOST.rmq.cloudamqp.com/api',
+    'user' => 'YOUR_USER',
+    'password' => 'YOUR_PASSWORD',
+    'vhost' => 'YOUR_VHOST',
+    'queue' => 'craveh.orders',
+];
+
+// ── API tokens ──────────────────────────────────────────────────
+// Signs the JWTs the API issues at login. Optional: leave it as-is and a
+// random key is generated once into api/.jwt_secret (gitignored), so every
+// install gets its own. Set it explicitly only if several machines must
+// accept each other's tokens.
+$jwt_config = [
+    'secret' => 'CHANGE_ME_OR_LEAVE_IT_AND_ONE_WILL_BE_GENERATED',
+];
+
+// ── Store location ───────────────────────────────────────────────────────
+// Where deliveries start from, and roughly how long one takes. The delivery
+// tracker interpolates the courier's position between this point and the
+// customer's pin using delivery_minutes as the expected duration.
+$store_config = [
+    'name' => 'Craveh Kitchen',
+    'address' => 'Cebu City, Philippines',
+    'lat' => 10.3157,
+    'lng' => 123.8854,
+    'delivery_minutes' => 15,
+];
+
 // ── Google OAuth ─────────────────────────────────────────────────────────
 // Client ID from Google Cloud Console > APIs & Services > Credentials.
 // The client ID is public (it ships in the page); the secret is not needed
@@ -52,7 +93,9 @@ $google_config = [
 ];
 
 $serverName = $_SERVER['SERVER_NAME'] ?? '';
-$environment = in_array($serverName, ['localhost', '127.0.0.1'], true) ? 'local' : 'online';
+// PHP_SAPI === 'cli' covers the worker and any other command-line script,
+// where SERVER_NAME is never set.
+$environment = (PHP_SAPI === 'cli' || in_array($serverName, ['localhost', '127.0.0.1'], true)) ? 'local' : 'online';
 $config = $db_config[$environment];
 
 // PHP 8.1+ throws on connection errors; catch it so the client still gets JSON.
