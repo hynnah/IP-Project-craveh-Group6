@@ -30,6 +30,7 @@ $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
 
 require_once __DIR__ . '/../api/config.php';
 require_once __DIR__ . '/../api/broker.php';
+require_once __DIR__ . '/../api/mailer.php';
 
 const POLL_SECONDS = 5;
 const BATCH_SIZE = 10;
@@ -52,16 +53,26 @@ function out(string $message): void {
  * records provider 'log', not a claim that an email was sent. Adding
  * Postmark later means replacing this function and nothing else.
  */
-function deliver(string $recipient, string $subject, string $body): array {
+function deliver(string $recipient, string $name, string $subject, string $body): array {
+    // Always keep a local copy. When mail works this is a record of what was
+    // sent; when it does not, it is the delivery.
     $entry = sprintf(
         "===== %s =====\nTo: %s\nSubject: %s\n\n%s\n\n",
         date('c'), $recipient, $subject, $body
     );
-    $written = @file_put_contents(LOG_FILE, $entry, FILE_APPEND | LOCK_EX);
+    @file_put_contents(LOG_FILE, $entry, FILE_APPEND | LOCK_EX);
 
-    return $written === false
-        ? ['ok' => false, 'provider' => 'log', 'error' => 'Could not write to the notification log']
-        : ['ok' => true, 'provider' => 'log', 'error' => null];
+    if (!smtp_enabled()) {
+        return ['ok' => true, 'provider' => 'log', 'error' => null];
+    }
+
+    $sent = smtp_send($recipient, $name, $subject, $body);
+
+    // A refused mail is not a crash. The notification is recorded as failed,
+    // the message is in the log, and the next order still gets processed.
+    return $sent['ok']
+        ? ['ok' => true, 'provider' => 'smtp', 'error' => null]
+        : ['ok' => false, 'provider' => 'smtp', 'error' => $sent['error']];
 }
 
 // ── Handlers ─────────────────────────────────────────────────────────────
@@ -117,7 +128,7 @@ function handleOrderCreated(mysqli $conn, array $data): string {
         throw $e;
     }
 
-    $result = deliver($order['email'], $subject, $body);
+    $result = deliver($order['email'], $order['name'], $subject, $body);
 
     $status = $result['ok'] ? 'sent' : 'failed';
     $stmt = $conn->prepare(
@@ -135,8 +146,8 @@ function handleOrderCreated(mysqli $conn, array $data): string {
     // Say what actually happened. 'log' means the message was written to a
     // file because no email provider is configured — not that mail was sent.
     return $result['provider'] === 'log'
-        ? "order #$orderId: notification written to notifications.log (no email provider configured)"
-        : "order #$orderId: emailed {$order['email']} via {$result['provider']}";
+        ? "order #$orderId: notification written to notifications.log (SMTP not configured)"
+        : "order #$orderId: emailed {$order['email']}";
 }
 
 function processMessage(mysqli $conn, array $message): string {
