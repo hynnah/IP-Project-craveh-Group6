@@ -4,6 +4,24 @@
 header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
+// Security headers on every API response.
+//
+// These are cheap and they close real classes of mistake:
+//   nosniff        a browser that guesses a response's type can be talked into
+//                  running JSON as script; this forbids the guessing
+//   frameguard     an API response has no business inside an <iframe>
+//   no-referrer    keeps query strings and paths out of the Referer header
+//                  sent to third parties
+//   CSP            default-src 'none' says this response may load nothing at
+//                  all, which is exactly right for JSON
+//   no-store       authenticated responses carry someone's orders and address;
+//                  they should not sit in a shared cache or a browser's disk
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('Cache-Control: no-store');
+
 // MySQL returns TIMESTAMP columns in its session timezone, which on this
 // install is the system clock. PHP defaults to UTC when php.ini sets no
 // date.timezone, so strtotime() would read a Manila timestamp as a UTC one

@@ -92,9 +92,9 @@ CREATE TABLE `menu_items` (
 INSERT INTO `menu_items` (`id`, `name`, `description`, `price`, `image_url`, `category`, `is_available`, `created_at`, `updated_at`) VALUES
 (1, 'Classic Burger', 'Juicy beef patty with lettuce, tomato, and special sauce', 500.00, 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&h=300&fit=crop', 'Burgers', 1, '2026-04-29 14:44:27', '2026-05-14 09:40:40'),
 (3, 'Caesar Salad', 'Crisp romaine lettuce with parmesan and croutons', 89.00, 'https://images.unsplash.com/photo-1546793665-c74683f339c1?w=400&h=300&fit=crop', 'Salads', 1, '2026-04-29 14:44:27', '2026-05-14 08:02:11'),
-(4, 'Chicken Wings', '8pcs crispy wings with your choice of sauce yum', 500.00, '../uploads/menu/menu_6a03f9c226deb.jpg', 'Appetizers', 1, '2026-04-29 14:44:27', '2026-05-14 09:40:10'),
+(4, 'Chicken Wings', '8pcs crispy wings with your choice of sauce yum', 500.00, 'assets/images/menu/chicken-wings.jpg', 'Appetizers', 1, '2026-04-29 14:44:27', '2026-05-14 09:40:10'),
 (5, 'Spaghetti Carbonara', 'Creamy pasta with bacon and parmesan', 139.00, 'https://images.unsplash.com/photo-1612874742237-6526221588e3?w=400&h=300&fit=crop', 'Pasta', 1, '2026-04-29 14:44:27', '2026-05-12 17:02:11'),
-(6, 'Fish & Chips', 'Crispy battered fish with golden fries', 149.00, '../uploads/menu/menu_69f9f50573482.jpg', 'Seafood', 1, '2026-04-29 14:44:27', '2026-05-12 17:03:01'),
+(6, 'Fish & Chips', 'Crispy battered fish with golden fries', 149.00, 'assets/images/menu/fish-and-chips.jpg', 'Seafood', 1, '2026-04-29 14:44:27', '2026-05-12 17:03:01'),
 (7, 'BBQ Ribs', 'Tender ribs with smoky BBQ sauce', 299.00, 'https://images.unsplash.com/photo-1544025162-d76694265947?w=400&h=300&fit=crop', 'BBQ', 1, '2026-04-29 14:44:27', '2026-05-12 17:00:15'),
 (8, 'Tacos', 'Three soft tacos with your choice of protein', 109.00, 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=400&h=300&fit=crop', 'Mexican', 1, '2026-04-29 14:44:27', '2026-05-12 17:01:42'),
 (9, 'Pepperoni Pizza', 'Classic pepperoni with mozzarella cheese', 299.00, 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=400&h=300&fit=crop', 'Pizza', 1, '2026-04-29 14:44:27', '2026-05-12 17:02:33'),
@@ -112,7 +112,7 @@ INSERT INTO `menu_items` (`id`, `name`, `description`, `price`, `image_url`, `ca
 (23, 'Fresh Lemonade', 'Freshly squeezed lemon juice with a hint of mint', 55.00, 'https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=400&h=300&fit=crop', 'Beverages', 1, '2026-05-12 17:10:07', '2026-05-12 17:12:51'),
 (24, 'Iced Coffee', 'Cold-brewed coffee over ice, served with milk', 45.00, 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=400&h=300&fit=crop', 'Beverages', 1, '2026-05-12 17:10:47', '2026-05-12 17:13:02'),
 (25, 'Chocolate Milkshake', 'Thick and creamy chocolate milkshake topped with whipped cream', 85.00, 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=400&h=300&fit=crop', 'Beverages', 1, '2026-05-12 17:11:18', '2026-05-12 17:12:42'),
-(30, 'Kinilaw', 'Diced raw fish mixed with vinegar, onions, sili ispada topped with basil.', 299.00, '../uploads/menu/menu_6a055ecf170b8.jpg', 'Seafood', 1, '2026-05-14 05:34:07', '2026-05-14 05:34:07'),
+(30, 'Kinilaw', 'Diced raw fish mixed with vinegar, onions, sili ispada topped with basil.', 299.00, 'assets/images/menu/kinilaw.jpg', 'Seafood', 1, '2026-05-14 05:34:07', '2026-05-14 05:34:07'),
 (31, 'Margherita Pizza', 'Fresh mozzarella, basil, and tomato sauce', 279.00, 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&h=300&fit=crop', 'Pizza', 1, '2026-05-14 08:17:27', '2026-05-14 08:19:00');
 
 -- --------------------------------------------------------

@@ -2,70 +2,74 @@
 
 **Group 6 · IT 3206N — Integrative Programming**
 
-Craveh is a food ordering web application. This build extends the storefront
-with a service layer: a normalised order pipeline, an external payment
-gateway, and federated sign-in — the integration work that the original
-static version did not have.
+Craveh is a food ordering web application. It began as a storefront over a
+database; this build adds the parts that make it a system that *integrates* —
+federated sign-in, token-protected APIs, an external payment gateway, live
+delivery tracking on a map, and a message broker that moves work off the
+request path.
+
+![Architecture](docs/craveh-architecture.png)
 
 ---
 
 ## 1. What this project demonstrates
 
-The brief asks for a mini system with at least two API integrations. Craveh
-has three, each chosen to exercise a different idea from the course:
-
-| Integration | Concept it demonstrates |
+| Requirement | How it is met |
 |---|---|
-| **GCash payment** (provider-abstracted) | Synchronous vs asynchronous flow, webhooks, **idempotency**, signature verification, failure modes |
-| **Google OAuth sign-in** | OAuth 2.0, contracts, cross-system **identity resolution** |
-| **Maps / delivery location** | Application-level and presentation-level integration |
+| Custom RESTful API | 26 documented JSON endpoints under `api/` |
+| Data read from / written to a database | MySQL, 13 tables, prepared statements throughout |
+| Message broker for async tasks | RabbitMQ (CloudAMQP); a PHP worker sends order confirmations off-request |
+| Two or more external APIs | Google Identity, OpenStreetMap (Nominatim + OSRM), CloudAMQP |
+| Token-based authentication | HS256 JWTs, `Authorization: Bearer`, no server-side session identity |
+| CI pipeline | GitHub Actions: PHP and JS linting, plus a real MySQL schema load |
 
 The system sits at three of the four integration levels from the course
-notes: **data** (one database owning each fact), **application/API** (REST
-contracts between the browser, the server, and external providers), and
-**business process** (an order that spans the kitchen and the payment
-provider, with rules about what happens when a step fails).
+material: **data** (one owner per fact), **application / API** (contracts
+between the browser, this server, and external providers), and **business
+process** (an order that spans the kitchen and a payment provider, with rules
+about what happens when a step fails).
 
 ---
 
 ## 2. Architecture
 
 ```
-  ┌──────────────┐
-  │   Browser    │  HTML + CSS + vanilla JS
-  └──────┬───────┘
-         │ fetch() — JSON over HTTP, same-origin session cookie
-  ┌──────▼───────────────────────────────┐
-  │        PHP API layer  (api/)         │
-  │  auth · menu · cart · orders · pay   │
-  └───┬────────────────────┬─────────────┘
-      │                    │
-      │ mysqli (prepared)  │ HTTPS
-  ┌───▼──────────┐   ┌─────▼──────────────────────┐
-  │   MySQL      │   │  External services         │
-  │ craveh_group6│   │  · Payment gateway         │
-  └──────────────┘   │  · Google Identity         │
-                     │  · Maps provider           │
-                     └─────┬──────────────────────┘
-                           │ webhook (server-to-server, signed)
-                     ┌─────▼──────────────────────┐
-                     │  api/payment_webhook.php   │
-                     └────────────────────────────┘
+  Admin browser          Customer browser
+        │                       │   │  └──────► Google Identity  (OAuth 2.0 ID token)
+        │                       │   └─────────► OpenStreetMap    (geocode · route · tiles)
+        └───────────┬───────────┘
+                    │  JSON over HTTP · Authorization: Bearer <JWT>
+         ┌──────────▼───────────────────────────┐
+         │   PHP API  (XAMPP · Apache · PHP 8)  │◄──── signed webhook ──── Payment gateway
+         │   auth · menu · cart · orders ·      │────► open checkout ────►
+         │   tracking · payments · admin        │
+         └───┬───────────────────────┬──────────┘
+             │ prepared statements   │ publish order.created
+             │ transactions          │
+    ┌────────▼────────┐     ┌────────▼─────────┐
+    │  MySQL          │     │  RabbitMQ        │  (CloudAMQP)
+    │  craveh_group6  │     │  craveh.orders   │
+    └────────▲────────┘     └────────┬─────────┘
+             │                       │ consume
+             │   ┌───────────────────▼─────────┐
+             └───┤  Notification worker (CLI)  │
+                 └─────────────────────────────┘
 ```
 
-The payment provider is reached through an interface (`api/payments/`), not
-called directly. Swapping gateways is a one-line config change — the order
-pipeline has no idea who processes money.
+A full-resolution diagram is in [`docs/craveh-architecture.svg`](docs/craveh-architecture.svg).
 
 ### Technology stack
 
 | Layer | Technology | Why |
 |---|---|---|
-| Frontend | HTML, CSS, vanilla JavaScript | No build step; the integration logic stays visible |
-| Backend | PHP 8 | Runs on XAMPP, matches the course environment |
-| Database | MySQL / MariaDB | Relational integrity for orders and line items |
-| Payments | Provider interface — mock gateway or Xendit Test Mode | Demonstrates loose coupling |
-| Identity | Google Identity Services (OAuth 2.0 ID tokens) | Federated sign-in without storing passwords |
+| Frontend | HTML, CSS, vanilla JavaScript | No build step; the integration logic stays readable |
+| Mapping | Leaflet + OpenStreetMap | No API key and no billing account, so no quota can fail mid-demo |
+| Backend | PHP 8 | Runs on XAMPP, matching the course environment |
+| Database | MySQL / MariaDB | Relational integrity across orders, items and payments |
+| Authentication | Google Identity Services + HS256 JWT | Federated sign-in; stateless API auth |
+| Payments | `PaymentGateway` interface — built-in simulator or Xendit Test Mode | Loose coupling: the order pipeline never learns the provider |
+| Messaging | RabbitMQ via CloudAMQP | Asynchronous work with a durable queue |
+| Geolocation | Nominatim (geocoding), OSRM (routing) | Address → coordinates → road route |
 | Server | XAMPP (Apache + MySQL) | Local development |
 
 ---
@@ -77,8 +81,8 @@ XAMPP with Apache, MySQL and PHP 8+.
 
 ### Steps
 
-1. **Clone into the web root** — PHP must be executed by Apache, so the
-   project has to live under `htdocs`:
+1. **Clone into the web root.** PHP has to be executed by Apache, so the
+   project must live under `htdocs`:
    ```
    cd C:\xampp\htdocs
    git clone https://github.com/hynnah/IP-Project-craveh-Group6.git
@@ -87,93 +91,139 @@ XAMPP with Apache, MySQL and PHP 8+.
 2. **Start Apache and MySQL** from the XAMPP Control Panel.
 
 3. **Create the database** — phpMyAdmin → **Import** →
-   `database/craveh_db_structure.sql`. Creates `craveh_group6` with 7 tables
-   and 24 menu items.
+   `database/craveh_db_structure.sql`.
 
-4. **Run the migration** — phpMyAdmin → select `craveh_group6` → **Import** →
-   `database/migrations/001_integrations.sql`. Adds the payment, OAuth and
-   location columns plus the `payments` and `webhook_events` tables.
+4. **Run every migration in order**, from `database/migrations/`:
 
-5. **Create your config** — copy `api/config.example.php` to
-   `api/config.php`. The `local` defaults already match a fresh XAMPP
-   install, so usually nothing needs editing.
+   | Migration | Adds |
+   |---|---|
+   | `001_integrations.sql` | payment + OAuth columns, `payments`, `webhook_events` |
+   | `002_tracking_and_admin.sql` | dispatch timestamps, `order_status_history` |
+   | `003_messaging.sql` | `outbox`, `notifications` |
+   | `004_fix_menu_images.sql` | repairs three menu image paths |
 
-6. **Open the site** at
-   `http://localhost/IP-Project-craveh-Group6/menu.html`.
+5. **Create your config** — copy `api/config.example.php` to `api/config.php`.
+   The `local` defaults match a fresh XAMPP install, so usually nothing needs
+   editing.
 
-> **Use `localhost`, not VS Code Live Server.** Live Server (port 5500)
-> serves static files only — it does not execute PHP, so every API call
-> silently fails.
+6. **Open** `http://localhost/IP-Project-craveh-Group6/menu.html`.
+
+> **Use `localhost`, not VS Code Live Server.** Live Server (port 5500) serves
+> static files only — it does not execute PHP, so every API call fails
+> silently and the site looks broken for no visible reason.
 
 ### Verify
 
 ```sql
-SHOW TABLES;                              -- 9 tables after the migration
-SELECT COUNT(*) FROM menu_items;          -- 24
-SHOW COLUMNS FROM orders LIKE 'payment%'; -- 4 rows
+SHOW TABLES;                                -- 13 after all migrations
+SELECT COUNT(*) FROM menu_items;            -- 24
+SHOW COLUMNS FROM orders LIKE 'payment%';   -- 4
 ```
 
 ### Optional: Google sign-in
 
 1. Google Cloud Console → new project → **Google Auth Platform**
-2. **Audience**: *Internal* (organisation accounts only) or *External*
-   (add each tester under Test users)
+2. **Audience** — *Internal* (organisation accounts only) or *External* (add
+   each tester under Test users)
 3. **Clients** → Create client → **Web application**
    - Authorized JavaScript origins: `http://localhost` and `http://localhost:80`
-   - Authorized redirect URIs: leave empty — not used by the JavaScript API
-4. Add the client ID to `api/config.php`:
+   - Authorized redirect URIs: leave empty; the JavaScript API does not use them
+4. Add to `api/config.php`:
    ```php
    $google_config = ['client_id' => 'YOUR_ID.apps.googleusercontent.com'];
    ```
 
 Without this the Google button simply does not render.
 
-### Optional: a real payment gateway
+### Optional: the message broker
 
-`api/config.php` ships with `'provider' => 'mock'`, which needs no account.
-To use Xendit Test Mode, set `'provider' => 'xendit'`, add your test secret
-key and webhook token, and point the Xendit dashboard's webhook URL at
-`/api/payment_webhook.php` (via ngrok for local testing).
+Without it, nothing breaks — events accumulate in the `outbox` table and are
+published once a broker is configured.
+
+1. Create a free **Little Lemur** instance at [cloudamqp.com](https://www.cloudamqp.com)
+2. From the instance's AMQP details (`amqp://USER:PASS@HOST/VHOST` — on this
+   plan the user and vhost are the same string), add to `api/config.php`:
+   ```php
+   $broker_config = [
+       'enabled'  => true,
+       'api_url'  => 'https://YOUR_HOST.rmq.cloudamqp.com/api',
+       'user'     => 'YOUR_USER',
+       'password' => 'YOUR_PASSWORD',
+       'vhost'    => 'YOUR_VHOST',
+       'queue'    => 'craveh.orders',
+   ];
+   ```
+3. Run the worker in its own terminal and leave it open:
+   ```
+   C:\xampp\php\php.exe worker\order_worker.php
+   ```
+
+### Optional: the admin panel
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+```
+Then open `admin/admin-dashboard.html`. There is no separate admin login — the
+same token is used, with the role checked server-side on every request.
 
 ---
 
-## 4. API endpoints
+## 4. API
+
+Full documentation is the Postman collection at
+[`docs/Craveh.postman_collection.json`](docs/Craveh.postman_collection.json).
+Import it, run **Auth → Login**, and its test script captures the token so
+every other request is authenticated automatically.
 
 ### Authentication
 
-| Method | Endpoint | Description | Auth required |
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| GET | `/api/session.php` | Current user and cart | No |
-| GET | `/api/auth_config.php` | Public front-end settings (Google client ID) | No |
-| POST | `/api/signup.php` | Create an account | No |
-| POST | `/api/login.php` | Log in with email and password | No |
+| POST | `/api/login.php` | Email and password for a JWT | No |
+| POST | `/api/signup.php` | Create an account, returns a token | No |
 | POST | `/api/google_login.php` | Verify a Google ID token, create or link the account | No |
-| POST | `/api/logout.php` | End the session, saving the cart | Yes |
+| GET | `/api/session.php` | Current user and cart | Optional |
+| GET | `/api/auth_config.php` | Public front-end settings | No |
+| POST | `/api/logout.php` | Save the cart; client discards its token | Yes |
 
 ### Menu and cart
 
-| Method | Endpoint | Description | Auth required |
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
 | GET | `/api/menu_items.php` | Available menu items | No |
-| POST | `/api/cart.php` | Save the cart to the session | No |
+| POST | `/api/cart.php` | Get, save or clear the cart | Optional |
 
 ### Orders
 
-| Method | Endpoint | Description | Auth required |
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| POST | `/api/save_order.php` | Place an order (writes `orders` + `order_items` in one transaction) | Yes |
-| GET | `/api/history.php` | The signed-in user's orders with line items | Yes |
+| POST | `/api/save_order.php` | Place an order; writes `orders` + `order_items` + `outbox` in one transaction | Yes |
+| GET | `/api/history.php` | The caller's own orders with line items | Yes |
+| GET | `/api/track_order.php` | Store, destination, courier position, ETA | Yes |
 
 ### Payments
 
-| Method | Endpoint | Description | Auth required |
+| Method | Endpoint | Description | Auth |
 |---|---|---|---|
 | POST | `/api/create_payment.php` | Start or resume a gateway checkout | Yes |
 | POST | `/api/payment_webhook.php` | Gateway callback — the only endpoint that marks an order paid | Signature |
-| GET / POST | `/api/mock_pay.php` | Simulator only: the provider's side of the conversation | Reference |
+| GET/POST | `/api/mock_pay.php` | Simulator only: the provider's side of the conversation | Reference |
 
-Every endpoint returns JSON. Errors use the shape
-`{"success": false, "error": "..."}` with a matching HTTP status.
+### Admin — `/api/admin.php?action=…`
+
+| Action | Description |
+|---|---|
+| `get_stats` | Revenue, active orders, orders awaiting payment |
+| `get_orders` | All orders, filterable by status and search |
+| `get_order` | One order with items and full status history |
+| `update_order_status` | Advance an order; drives the customer's tracker |
+| `get_menu_items` / `save_menu_item` / `delete_menu_item` | Menu management |
+| `upload_image` | Menu item photo upload |
+
+Every endpoint returns JSON. Failures use `{"success": false, "error": "..."}`
+with a matching HTTP status: 400 malformed, 401 no usable token, 403
+insufficient permission, 404 not found or not yours, 409 conflicts with
+current state, 502 upstream provider unreachable.
 
 ---
 
@@ -184,28 +234,48 @@ Every endpoint returns JSON. Errors use the shape
 before it is cooked; a cash-on-delivery order is delivered before it is paid.
 One column could not express both.
 
-**Only the webhook marks an order paid.** The customer's browser returning
-from the gateway proves only that the browser returned — anyone can type the
-return URL. The signed server-to-server callback is the source of truth.
+**Only the webhook marks an order paid.** A customer's browser returning from
+the gateway proves only that the browser returned — anyone can type the return
+URL. The signed server-to-server callback is the source of truth.
 
 **The webhook is idempotent.** A provider retries until it receives a 2xx, so
-the same event can arrive several times. `webhook_events` has a UNIQUE key on
-`(provider, event_id)`; the handler inserts the event and applies it inside
-one transaction, so a duplicate is rejected by the key, and a failure rolls
-back *both* — leaving the next retry free to succeed.
+the same event arrives more than once. `webhook_events` has a UNIQUE key on
+`(provider, event_id)`, and the event is recorded and applied in a single
+transaction — so a duplicate is rejected by the key, and a failure rolls back
+*both*, leaving the next retry free to succeed.
 
-**Signatures are compared with `hash_equals`.** A normal `===` returns as
-soon as it finds a differing byte, and how long it took leaks how much of the
-signature was correct.
+**Order events go through a transactional outbox.** Saving an order and
+publishing its event are two different systems with a moment in between. If
+the broker is down in that moment, the order exists and the event does not,
+and nobody finds out. Writing the event inside the same transaction makes
+them one atomic fact; the broker being unavailable becomes a delay rather than
+a loss.
 
-**Google sign-in matches on `sub` before email.** A Google account's email
-address can change; `sub` is the only identifier Google promises is stable.
-Matching on email alone would also mean an existing local account gets a
-second row instead of being linked — the duplicate-identity failure.
+**Signatures are compared with `hash_equals`.** A byte-by-byte comparison
+returns as soon as it finds a difference, and how long it took leaks how much
+of a forged signature was correct.
 
-**Prices are read from the database, never from the browser.** The cart sends
-item ids and quantities; the server looks up the current name and price.
-Totals are summed in centavos so repeated float addition cannot drift.
+**The JWT header's `alg` is checked against the one algorithm we accept.**
+Trusting the header is the classic JWT vulnerability — a token claiming
+`{"alg":"none"}` would otherwise be accepted with no signature at all.
+
+**Roles are read from the database, not from the token.** A token is valid
+until it expires, so a role baked into one would keep a revoked administrator
+working for up to two hours.
+
+**Google sign-in matches on `sub` before email.** A Google account's email can
+change; `sub` is the only identifier Google promises is stable. Matching on
+email alone would also give an existing local account a second row instead of
+linking it.
+
+**Prices come from the database, never the browser.** The cart sends item ids
+and quantities; the server looks up the current name and price. Totals are
+summed in centavos so repeated float addition cannot drift.
+
+**PHP's timezone is pinned to Asia/Manila.** MySQL returns `TIMESTAMP` columns
+in its session timezone while PHP defaults to UTC, so delivery timestamps were
+being read eight hours out and the courier marker never moved. It is the
+textbook timezone mismatch, and it was live in this project until it was found.
 
 ---
 
@@ -214,38 +284,64 @@ Totals are summed in centavos so repeated float addition cannot drift.
 ```
 IP-Project-craveh-Group6/
 ├── menu.html, checkout.html, history.html, account.html
-├── mock-gcash.html              # simulated gateway checkout page
+├── mock-gcash.html                 # simulated gateway checkout page
 ├── style.css
-├── assets/js/
-│   ├── common.js                # API helper, cart, session, nav
-│   ├── menu.js, checkout.js, history.js, account.js
-│   └── mock-gcash.js
+├── admin/
+│   ├── admin-dashboard.html, admin-orders.html
+│   ├── admin-common.js, admin-app.css
+├── assets/
+│   ├── images/menu/                # menu photos committed with the repo
+│   └── js/
+│       ├── common.js               # API helper, token, cart, session
+│       ├── map.js                  # Leaflet, geocoding, routing
+│       └── menu.js, checkout.js, history.js, account.js, mock-gcash.js
 ├── api/
-│   ├── bootstrap.php            # shared setup for every endpoint
-│   ├── config.example.php       # copy to config.php (gitignored)
+│   ├── bootstrap.php               # shared setup, auth guards, store config
+│   ├── jwt.php                     # HS256 encode / verify
+│   ├── broker.php                  # RabbitMQ over the HTTP management API
+│   ├── .htaccess                   # forwards the Authorization header
+│   ├── config.example.php          # copy to config.php (gitignored)
 │   ├── session.php, signup.php, login.php, logout.php
 │   ├── google_login.php, auth_config.php
 │   ├── menu_items.php, cart.php
-│   ├── save_order.php, history.php
+│   ├── save_order.php, history.php, track_order.php
 │   ├── create_payment.php, payment_webhook.php, mock_pay.php
+│   ├── admin.php
 │   └── payments/
-│       ├── gateway.php          # the PaymentGateway contract + factory
-│       ├── mock_gateway.php
-│       └── xendit_gateway.php
-└── database/
-    ├── craveh_db_structure.sql  # base schema + menu data
-    ├── migrations/001_integrations.sql
-    └── README.md
+│       ├── gateway.php             # the PaymentGateway contract + factory
+│       ├── mock_gateway.php, xendit_gateway.php
+├── worker/
+│   └── order_worker.php            # CLI consumer for the broker
+├── database/
+│   ├── craveh_db_structure.sql
+│   ├── migrations/001…004
+│   └── README.md
+├── docs/
+│   ├── craveh-architecture.svg / .png
+│   └── Craveh.postman_collection.json
+└── .github/workflows/ci.yml
 ```
 
 ---
 
-## 7. Known gaps
+## 7. Known limitations
 
-- No admin panel in this repository — order status is changed directly in the
-  database for now.
-- Three menu items reference `uploads/menu/…`, which is not committed, so
-  their images are broken.
-- The `analytics` table exists but nothing writes to it yet.
-- Maps / delivery location is not yet implemented; the `orders` table already
-  has `delivery_lat` and `delivery_lng` columns ready for it.
+These are deliberate, and each has a reason.
+
+- **The broker is reached over RabbitMQ's HTTP management API rather than
+  AMQP.** That avoids adding Composer to a XAMPP install, at the cost of
+  at-most-once delivery for the processing step — the API acknowledges a
+  message as it hands it over, where a long-lived AMQP consumer would hold it
+  until the work succeeded. Compensated by the outbox on the way in and the
+  unique key on `notifications` on the way out.
+- **No email provider is configured.** The worker writes rendered messages to
+  `worker/notifications.log` and records `provider: 'log'` — not a claim that
+  mail was sent. Swapping in a real provider means replacing one function.
+- **Tokens cannot be revoked before they expire.** That is the trade stateless
+  authentication makes; the lifetime is kept to two hours.
+- **The Xendit gateway is written but untested** against the live API. The
+  built-in simulator is the default.
+- **`client_orders` is retained but unused.** Orders moved to `orders` +
+  `order_items`; the old table was left rather than dropped mid-project.
+- **`analytics` is unused.** It is page-view telemetry and the wrong shape for
+  the order events this system produces.
