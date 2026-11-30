@@ -43,6 +43,24 @@ $payment_config = [
     ],
 ];
 
+// ── Email (SMTP) ────────────────────────────────────────────────
+// The worker sends order confirmations through this. Leave enabled => false
+// and it writes them to worker/notifications.log instead — nothing breaks.
+//
+// For Gmail the password is NOT your account password. Turn on 2-Step
+// Verification, then create an App Password at
+// https://myaccount.google.com/apppasswords and paste the 16 characters here
+// (spaces may be included or removed, either works).
+$smtp_config = [
+    'enabled' => false,
+    'host' => 'smtp.gmail.com',
+    'port' => 587,
+    'username' => 'you@gmail.com',
+    'password' => 'YOUR_16_CHARACTER_APP_PASSWORD',
+    'from_email' => 'you@gmail.com',
+    'from_name' => 'Craveh',
+];
+
 // ── Message broker (CloudAMQP / RabbitMQ) ────────────────────────────
 // Asynchronous work: an order is published here and the worker does the slow
 // part (customer notification) outside the checkout request.
