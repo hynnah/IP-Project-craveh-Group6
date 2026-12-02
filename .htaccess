@@ -1,0 +1,5 @@
+# Visiting the bare address (https://cravehipt.dcism.org/) opens the menu.
+DirectoryIndex menu.html
+
+# Never list a folder's files when it has no index page (api/, assets/, worker/ ...).
+Options -Indexes
