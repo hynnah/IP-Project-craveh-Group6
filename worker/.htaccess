@@ -1,0 +1,3 @@
+# The worker is command-line only, and notifications.log holds customer
+# emails and order details. Nothing in this folder should be served over HTTP.
+Require all denied
