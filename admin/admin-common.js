@@ -36,7 +36,7 @@ function isTerminal(status) {
 }
 
 function fmt(value) {
-  return String(value || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  return String(value || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).replace(/ For /g, ' for ');
 }
 
 function esc(value) {
@@ -98,7 +98,13 @@ async function requireAdminSession() {
       sendToLogin();
       return false;
     }
-    document.getElementById('adminName').textContent = `Hi, ${data.user.name}`;
+    const nameEl = document.getElementById('adminName');
+    const name = String(data.user.name || '').trim();
+    if (nameEl && name) {
+      nameEl.innerHTML = `<span class="admin-user-avatar">${esc(name.charAt(0).toUpperCase())}</span>`
+        + `<span class="admin-user-name">${esc(name)}</span>`;
+      nameEl.removeAttribute('data-empty');
+    }
     // Whether this user is actually an administrator is settled by the first
     // real API call, which adminApi() redirects on if it comes back 403.
     return true;

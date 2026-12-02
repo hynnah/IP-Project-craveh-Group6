@@ -14,39 +14,36 @@
     <span class="admin-logo-badge">Admin</span>
   </a>
   <div class="admin-nav-right">
-    <span class="admin-nav-welcome" id="adminName"></span>
-    <a href="../menu.html" class="admin-nav-btn">Storefront</a>
-    <button onclick="adminLogout()" class="admin-nav-btn logout">Logout</button>
+    <span class="admin-user" id="adminName" data-empty></span>
+    <a href="../menu.html" class="admin-nav-btn store">Storefront</a>
+    <button onclick="adminLogout()" class="admin-nav-btn logout">Log out</button>
   </div>
 </header>
 
 <div class="admin-layout">
   <aside class="admin-sidebar">
-    <div class="admin-sidebar-section">
-      <span class="admin-sidebar-label">Navigation</span>
-      <a href="admin-dashboard.html" class="admin-sidebar-link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        Dashboard
-      </a>
-      <a href="admin-orders.html" class="admin-sidebar-link active">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-        Orders
-      </a>
-    </div>
+    <span class="admin-sidebar-label">Manage</span>
+    <a href="admin-dashboard.html" class="admin-sidebar-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </a>
+    <a href="admin-orders.html" class="admin-sidebar-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      Orders
+    </a>
   </aside>
 
   <main class="admin-main">
     <div class="admin-page-header">
       <div>
         <h1 class="admin-page-title">Orders</h1>
-        <p class="admin-page-subtitle">Advancing an order's status updates the customer's live tracker</p>
+        <p class="admin-page-subtitle">Changing a status updates the customer's live tracker</p>
       </div>
     </div>
 
     <div id="messageContainer"></div>
 
     <div class="admin-filter-bar">
-      <span class="admin-filter-label">Filter:</span>
       <div class="admin-filter-pills">
         <button class="admin-filter-pill active" onclick="setFilter(this, '')">All</button>
         <button class="admin-filter-pill" onclick="setFilter(this, 'pending')">Pending</button>
@@ -101,29 +98,31 @@
         ? `GCash · ${fmt(order.paymentStatus)}`
         : 'Cash on Delivery';
 
-      return `<div class="admin-order-card">
+      return `<div class="admin-order-card${unpaid ? ' unpaid' : ''}">
         <div class="admin-order-top">
-          <span class="admin-order-num">Order #${order.id}</span>
+          <div>
+            <div class="admin-order-num">Order #${order.id}</div>
+            <div class="admin-order-time">${esc(fmtDate(order.createdAt))}</div>
+          </div>
           <span class="badge badge-${esc(order.status)}">${fmt(order.status)}</span>
         </div>
         <div class="admin-order-body">
-          <div class="admin-order-meta">
-            <div class="admin-meta-row" style="grid-column:1/-1"><span class="admin-meta-key">Customer&nbsp;</span><span class="admin-meta-val" style="font-weight:600;color:#2c3e50;">${esc(order.customerName)}</span></div>
-            <div class="admin-meta-row"><span class="admin-meta-key">Items&nbsp;</span><span class="admin-meta-val">${order.itemCount}</span></div>
-            <div class="admin-meta-row"><span class="admin-meta-key">Date&nbsp;</span><span class="admin-meta-val">${esc(fmtDate(order.createdAt))}</span></div>
-            <div class="admin-meta-row" style="grid-column:1/-1"><span class="admin-meta-key">Payment&nbsp;</span><span class="admin-meta-val"${unpaid ? ' style="color:#c0392b;font-weight:600;"' : ''}>${esc(payLabel)}${unpaid ? ' ⚠️' : ''}</span></div>
-            <div class="admin-meta-row" style="grid-column:1/-1"><span class="admin-meta-key">Phone&nbsp;&nbsp;&nbsp;</span><span class="admin-meta-val">${esc(order.phone)}</span></div>
-            <div class="admin-meta-row" style="grid-column:1/-1"><span class="admin-meta-key">Address&nbsp;</span><span class="admin-meta-val">${esc(order.address)}${order.hasLocation ? ' 📍' : ''}</span></div>
-          </div>
+          <div class="admin-customer">${esc(order.customerName)}</div>
+          <dl class="admin-meta">
+            <dt>Phone</dt><dd>${esc(order.phone)}</dd>
+            <dt>Address</dt><dd>${esc(order.address)}${order.hasLocation ? ' <span class="admin-muted">· pinned on map</span>' : ''}</dd>
+            <dt>Payment</dt><dd${unpaid ? ' class="warn"' : ''}>${esc(payLabel)}</dd>
+            <dt>Items</dt><dd>${order.itemCount}</dd>
+          </dl>
           <div class="admin-order-total">
-            <span class="admin-total-label">Order Total</span>
-            <span class="admin-total-val">₱${Number(order.total).toFixed(2)}</span>
+            <span class="admin-total-label">Total</span>
+            <span class="admin-total-val">₱${Number(order.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
         </div>
         <div class="admin-order-footer">
           ${isTerminal(order.status)
-            ? `<span class="admin-meta-val">This order is ${fmt(order.status).toLowerCase()} — no further changes</span>`
-            : `<select class="admin-status-select" id="status-${order.id}">
+            ? `<span class="admin-order-done">${fmt(order.status)} — no further changes</span>`
+            : `<select class="admin-status-select" id="status-${order.id}" aria-label="Status for order ${order.id}">
                  ${STATUSES.map(s => `<option value="${s}"${s === order.status ? ' selected' : ''}>${fmt(s)}</option>`).join('')}
                </select>
                <button class="admin-update-btn" onclick="updateOrderStatus(${order.id}, this)">Update</button>`}
@@ -149,7 +148,11 @@
   }
 
   // Refresh so two staff members on this screen see each other's changes.
-  setInterval(() => { if (!document.hidden) loadOrders(); }, 30000);
+  setInterval(() => {
+    // Don't swap the cards out from under someone who is mid-selection.
+    const picking = document.activeElement && document.activeElement.classList.contains('admin-status-select');
+    if (!document.hidden && !picking) loadOrders();
+  }, 30000);
 </script>
 </body>
 </html>

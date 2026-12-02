@@ -14,71 +14,69 @@
     <span class="admin-logo-badge">Admin</span>
   </a>
   <div class="admin-nav-right">
-    <span class="admin-nav-welcome" id="adminName"></span>
-    <a href="../menu.html" class="admin-nav-btn">Storefront</a>
-    <button onclick="adminLogout()" class="admin-nav-btn logout">Logout</button>
+    <span class="admin-user" id="adminName" data-empty></span>
+    <a href="../menu.html" class="admin-nav-btn store">Storefront</a>
+    <button onclick="adminLogout()" class="admin-nav-btn logout">Log out</button>
   </div>
 </header>
 
 <div class="admin-layout">
   <aside class="admin-sidebar">
-    <div class="admin-sidebar-section">
-      <span class="admin-sidebar-label">Navigation</span>
-      <a href="admin-dashboard.html" class="admin-sidebar-link active">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        Dashboard
-      </a>
-      <a href="admin-orders.html" class="admin-sidebar-link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-        Orders
-      </a>
-    </div>
+    <span class="admin-sidebar-label">Manage</span>
+    <a href="admin-dashboard.html" class="admin-sidebar-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </a>
+    <a href="admin-orders.html" class="admin-sidebar-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      Orders
+    </a>
   </aside>
 
   <main class="admin-main">
     <div class="admin-page-header">
       <div>
         <h1 class="admin-page-title">Dashboard</h1>
-        <p class="admin-page-subtitle">Today at a glance</p>
+        <p class="admin-page-subtitle" id="todayLabel">Today at a glance</p>
       </div>
     </div>
 
     <div id="messageContainer"></div>
 
     <div class="admin-stats-row">
-      <div class="admin-stat-card">
-        <div class="admin-stat-icon revenue">₱</div>
-        <div>
-          <span class="admin-stat-label">Revenue Today</span>
-          <span class="admin-stat-value" id="statRevenue">—</span>
+      <div class="admin-stat-card primary">
+        <div class="admin-stat-head">
+          <span class="admin-stat-label">Revenue today</span>
+          <span class="admin-stat-icon admin-stat-glyph">₱</span>
         </div>
+        <span class="admin-stat-value" id="statRevenue">—</span>
       </div>
       <div class="admin-stat-card">
-        <div class="admin-stat-icon pending">⏳</div>
-        <div>
-          <span class="admin-stat-label">Active Orders</span>
-          <span class="admin-stat-value" id="statPending">—</span>
+        <div class="admin-stat-head">
+          <span class="admin-stat-label">Active orders</span>
+          <span class="admin-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
         </div>
+        <span class="admin-stat-value" id="statPending">—</span>
       </div>
       <div class="admin-stat-card">
-        <div class="admin-stat-icon today">📦</div>
-        <div>
-          <span class="admin-stat-label">Orders Today</span>
-          <span class="admin-stat-value" id="statToday">—</span>
+        <div class="admin-stat-head">
+          <span class="admin-stat-label">Orders today</span>
+          <span class="admin-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
         </div>
+        <span class="admin-stat-value" id="statToday">—</span>
       </div>
-      <div class="admin-stat-card">
-        <div class="admin-stat-icon pending">💳</div>
-        <div>
-          <span class="admin-stat-label">Awaiting Payment</span>
-          <span class="admin-stat-value" id="statAwaiting">—</span>
+      <div class="admin-stat-card" id="awaitingCard">
+        <div class="admin-stat-head">
+          <span class="admin-stat-label">Awaiting payment</span>
+          <span class="admin-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
         </div>
+        <span class="admin-stat-value" id="statAwaiting">—</span>
       </div>
     </div>
 
     <div class="admin-table-card">
       <div class="admin-table-header">
-        <span class="admin-table-title">Recent Orders</span>
+        <span class="admin-table-title">Recent orders</span>
         <a href="admin-orders.html" class="admin-view-all">View all</a>
       </div>
       <div id="recentOrders">
@@ -91,6 +89,8 @@
 <script src="admin-common.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', async () => {
+    document.getElementById('todayLabel').textContent =
+      new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     if (!(await requireAdminSession())) return;
     loadStats();
   });
@@ -99,24 +99,30 @@
     const data = await adminApi('get_stats');
     if (!data.success) return showMessage(data.error || 'Failed to load statistics', 'error');
 
-    document.getElementById('statRevenue').textContent = '₱' + Number(data.todayRevenue).toFixed(2);
+    document.getElementById('statRevenue').textContent = '₱' + Number(data.todayRevenue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     document.getElementById('statPending').textContent = data.pendingOrders;
     document.getElementById('statToday').textContent = data.totalOrdersToday;
     document.getElementById('statAwaiting').textContent = data.awaitingPayment;
+    document.getElementById('awaitingCard').classList.toggle('attention', data.awaitingPayment > 0);
 
     const container = document.getElementById('recentOrders');
     if (!data.recentOrders.length) {
       container.innerHTML = '<div class="admin-empty-state">No orders yet</div>';
       return;
     }
-    container.innerHTML = data.recentOrders.map(order => `
-      <div class="admin-item-row">
-        <span class="admin-item-name">
-          #${order.id} · ${esc(order.customerName)}
-          <span class="badge badge-${esc(order.status)}" style="margin-left:.5rem">${fmt(order.status)}</span>
-        </span>
-        <span class="admin-item-price">₱${Number(order.total).toFixed(2)}</span>
-      </div>`).join('');
+    container.innerHTML = `<div class="admin-table-scroll"><table>
+      <thead><tr>
+        <th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th class="col-num">Total</th>
+      </tr></thead>
+      <tbody>${data.recentOrders.map(order => `
+        <tr>
+          <td class="admin-order-id">#${order.id}</td>
+          <td>${esc(order.customerName)}</td>
+          <td class="admin-muted">${esc(fmtDate(order.createdAt))}</td>
+          <td><span class="badge badge-${esc(order.status)}">${fmt(order.status)}</span></td>
+          <td class="col-num">₱${Number(order.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
   }
 
   setInterval(() => { if (!document.hidden) loadStats(); }, 30000);
