@@ -77,6 +77,48 @@ function deliver(string $recipient, string $name, string $subject, string $body)
 
 // ── Handlers ─────────────────────────────────────────────────────────────
 
+/**
+ * Record a notification and try to deliver it.
+ *
+ * The unique key on (order_id, recipient, channel) is the idempotency guard.
+ * The broker's HTTP API acknowledges a message as it hands it over, and a
+ * worker can be restarted mid-batch, so this has to be safe to run twice:
+ * the second attempt hits the key instead of sending a second email.
+ *
+ * Returns null when this person has already been notified about this order.
+ */
+function notify(mysqli $conn, int $orderId, ?int $userId, string $audience, string $email, string $name, string $subject, string $body): ?array {
+    try {
+        $stmt = $conn->prepare(
+            "INSERT INTO notifications (order_id, user_id, audience, channel, recipient, subject, body, status)
+             VALUES (?, ?, ?, 'email', ?, ?, ?, 'queued')"
+        );
+        $stmt->bind_param('iissss', $orderId, $userId, $audience, $email, $subject, $body);
+        $stmt->execute();
+        $notificationId = (int) $stmt->insert_id;
+        $stmt->close();
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === DUPLICATE_KEY) {
+            return null;
+        }
+        throw $e;
+    }
+
+    $result = deliver($email, $name, $subject, $body);
+
+    $status = $result['ok'] ? 'sent' : 'failed';
+    $stmt = $conn->prepare(
+        'UPDATE notifications
+         SET status = ?, provider = ?, error = ?, sent_at = IF(? = \'sent\', CURRENT_TIMESTAMP, NULL)
+         WHERE id = ?'
+    );
+    $stmt->bind_param('ssssi', $status, $result['provider'], $result['error'], $status, $notificationId);
+    $stmt->execute();
+    $stmt->close();
+
+    return $result;
+}
+
 function handleOrderCreated(mysqli $conn, array $data): string {
     $orderId = (int) ($data['orderId'] ?? 0);
     if (!$orderId) {
@@ -85,7 +127,7 @@ function handleOrderCreated(mysqli $conn, array $data): string {
 
     $stmt = $conn->prepare(
         'SELECT o.id, o.total_amount, o.status, o.payment_method, o.payment_status,
-                o.delivery_address, u.id AS user_id, u.name, u.email
+                o.delivery_address, o.phone, u.id AS user_id, u.name, u.email
          FROM orders o JOIN users u ON u.id = o.user_id
          WHERE o.id = ?'
     );
@@ -98,56 +140,71 @@ function handleOrderCreated(mysqli $conn, array $data): string {
         return "ignored (order #$orderId no longer exists)";
     }
 
-    $subject = "Craveh order #$orderId confirmed";
-    $body = sprintf(
-        "Hi %s,\n\nWe have your order #%d.\n\nTotal: PHP %.2f\nPayment: %s (%s)\nDeliver to: %s\n\nYou can follow it on your order history page.\n\n— Craveh",
+    $items = $conn->query(
+        'SELECT menu_item_name, quantity FROM order_items WHERE order_id = ' . $orderId . ' ORDER BY id'
+    )->fetch_all(MYSQLI_ASSOC);
+    $itemLines = implode("\n", array_map(
+        static fn($i) => '  ' . $i['quantity'] . ' x ' . $i['menu_item_name'],
+        $items
+    ));
+
+    $outcomes = [];
+
+    // ── The customer: their order was received ──
+    $customerSubject = "Craveh order #$orderId confirmed";
+    $customerBody = sprintf(
+        "Hi %s,\n\nWe have your order #%d.\n\n%s\n\nTotal: PHP %.2f\nPayment: %s (%s)\nDeliver to: %s\n\nYou can follow it on your order history page.\n\n— Craveh",
         $order['name'],
         $orderId,
+        $itemLines,
         (float) $order['total_amount'],
         strtoupper($order['payment_method']),
         $order['payment_status'],
         $order['delivery_address']
     );
 
-    // The unique key on (order_id, channel) is the idempotency guard. The
-    // HTTP management API acknowledges a message as it hands it over, and a
-    // worker can be restarted mid-batch, so this has to be safe to run twice.
-    try {
-        $stmt = $conn->prepare(
-            "INSERT INTO notifications (order_id, user_id, channel, recipient, subject, body, status)
-             VALUES (?, ?, 'email', ?, ?, ?, 'queued')"
-        );
-        $stmt->bind_param('iisss', $orderId, $order['user_id'], $order['email'], $subject, $body);
-        $stmt->execute();
-        $notificationId = (int) $stmt->insert_id;
-        $stmt->close();
-    } catch (mysqli_sql_exception $e) {
-        if ($e->getCode() === DUPLICATE_KEY) {
-            return "skipped (order #$orderId already notified)";
-        }
-        throw $e;
+    $result = notify($conn, $orderId, (int) $order['user_id'], 'customer', $order['email'], $order['name'], $customerSubject, $customerBody);
+    if ($result === null) {
+        $outcomes[] = 'customer already notified';
+    } elseif (!$result['ok']) {
+        $outcomes[] = "customer FAILED ({$result['error']})";
+    } else {
+        $outcomes[] = $result['provider'] === 'log'
+            ? 'customer written to notifications.log'
+            : "emailed customer {$order['email']}";
     }
 
-    $result = deliver($order['email'], $order['name'], $subject, $body);
+    // ── The kitchen: an order has arrived ──
+    // One event, two audiences. Fanning out here rather than at checkout is
+    // the point of the broker: the customer's page returned long ago.
+    $staff = $conn->query("SELECT id, name, email FROM users WHERE role = 'admin'")->fetch_all(MYSQLI_ASSOC);
 
-    $status = $result['ok'] ? 'sent' : 'failed';
-    $stmt = $conn->prepare(
-        'UPDATE notifications
-         SET status = ?, provider = ?, error = ?, sent_at = IF(? = \'sent\', CURRENT_TIMESTAMP, NULL)
-         WHERE id = ?'
+    $staffSubject = "New order #$orderId — PHP " . number_format((float) $order['total_amount'], 2);
+    $staffBody = sprintf(
+        "A new order has come in.\n\nOrder:    #%d\nCustomer: %s (%s)\nPhone:    %s\n\n%s\n\nTotal:    PHP %.2f\nPayment:  %s (%s)\nDeliver to: %s\n\nOpen the admin panel to confirm it.\n\n— Craveh",
+        $orderId,
+        $order['name'],
+        $order['email'],
+        $order['phone'],
+        $itemLines,
+        (float) $order['total_amount'],
+        strtoupper($order['payment_method']),
+        $order['payment_status'],
+        $order['delivery_address']
     );
-    $stmt->bind_param('ssssi', $status, $result['provider'], $result['error'], $status, $notificationId);
-    $stmt->execute();
-    $stmt->close();
 
-    if (!$result['ok']) {
-        return "FAILED to record notification for order #$orderId: {$result['error']}";
+    $notified = 0;
+    foreach ($staff as $member) {
+        $result = notify($conn, $orderId, (int) $member['id'], 'staff', $member['email'], $member['name'], $staffSubject, $staffBody);
+        if ($result !== null && $result['ok']) {
+            $notified++;
+        }
     }
-    // Say what actually happened. 'log' means the message was written to a
-    // file because no email provider is configured — not that mail was sent.
-    return $result['provider'] === 'log'
-        ? "order #$orderId: notification written to notifications.log (SMTP not configured)"
-        : "order #$orderId: emailed {$order['email']}";
+    if ($staff) {
+        $outcomes[] = "notified $notified of " . count($staff) . ' staff';
+    }
+
+    return "order #$orderId: " . implode(', ', $outcomes);
 }
 
 function processMessage(mysqli $conn, array $message): string {
