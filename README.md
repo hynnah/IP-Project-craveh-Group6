@@ -19,7 +19,7 @@ request path.
 | Custom RESTful API | 26 documented JSON endpoints under `api/` |
 | Data read from / written to a database | MySQL, 13 tables, prepared statements throughout |
 | Message broker for async tasks | RabbitMQ (CloudAMQP); a PHP worker sends order confirmations off-request |
-| Two or more external APIs | Google Identity, OpenStreetMap (Nominatim + OSRM), CloudAMQP |
+| Two or more external APIs | Google Identity, OpenStreetMap (Nominatim + OSRM), CloudAMQP, Gmail SMTP |
 | Token-based authentication | HS256 JWTs, `Authorization: Bearer`, no server-side session identity |
 | CI pipeline | GitHub Actions: PHP and JS linting, plus a real MySQL schema load |
 
@@ -52,8 +52,8 @@ about what happens when a step fails).
     └────────▲────────┘     └────────┬─────────┘
              │                       │ consume
              │   ┌───────────────────▼─────────┐
-             └───┤  Notification worker (CLI)  │
-                 └─────────────────────────────┘
+             └───┤  Notification worker (CLI)  │──► Gmail SMTP
+                 └─────────────────────────────┘    (customer + kitchen)
 ```
 
 A full-resolution diagram is in [`docs/craveh-architecture.svg`](docs/craveh-architecture.svg).
@@ -69,6 +69,7 @@ A full-resolution diagram is in [`docs/craveh-architecture.svg`](docs/craveh-arc
 | Authentication | Google Identity Services + HS256 JWT | Federated sign-in; stateless API auth |
 | Payments | `PaymentGateway` interface — built-in simulator or Xendit Test Mode | Loose coupling: the order pipeline never learns the provider |
 | Messaging | RabbitMQ via CloudAMQP | Asynchronous work with a durable queue |
+| Email | Gmail SMTP over TLS | Order confirmations and kitchen alerts, sent by the worker |
 | Geolocation | Nominatim (geocoding), OSRM (routing) | Address → coordinates → road route |
 | Server | XAMPP (Apache + MySQL) | Local development |
 
@@ -101,6 +102,7 @@ XAMPP with Apache, MySQL and PHP 8+.
    | `002_tracking_and_admin.sql` | dispatch timestamps, `order_status_history` |
    | `003_messaging.sql` | `outbox`, `notifications` |
    | `004_fix_menu_images.sql` | repairs three menu image paths |
+   | `005_staff_notifications.sql` | lets one order notify the customer *and* staff |
 
 5. **Create your config** — copy `api/config.example.php` to `api/config.php`.
    The `local` defaults match a fresh XAMPP install, so usually nothing needs
@@ -157,6 +159,30 @@ published once a broker is configured.
    ```
    C:\xampp\php\php.exe worker\order_worker.php
    ```
+
+### Optional: email notifications
+
+Without this the worker writes confirmations to `worker/notifications.log`
+instead, and nothing breaks.
+
+Gmail needs an App Password, not your account password: turn on 2-Step
+Verification, then create one at
+[myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+
+```php
+$smtp_config = [
+    'enabled'    => true,
+    'host'       => 'smtp.gmail.com',
+    'port'       => 587,
+    'username'   => 'you@gmail.com',
+    'password'   => 'your16charapppassword',
+    'from_email' => 'you@gmail.com',
+    'from_name'  => 'Craveh',
+];
+```
+
+`extension=openssl` must be enabled in `php.ini` for the TLS upgrade. Check
+with `php -m | findstr openssl`.
 
 ### Optional: the admin panel
 
@@ -299,6 +325,7 @@ IP-Project-craveh-Group6/
 │   ├── bootstrap.php               # shared setup, auth guards, store config
 │   ├── jwt.php                     # HS256 encode / verify
 │   ├── broker.php                  # RabbitMQ over the HTTP management API
+│   ├── mailer.php                  # SMTP client, written out rather than vendored
 │   ├── .htaccess                   # forwards the Authorization header
 │   ├── config.example.php          # copy to config.php (gitignored)
 │   ├── session.php, signup.php, login.php, logout.php
@@ -334,9 +361,10 @@ These are deliberate, and each has a reason.
   message as it hands it over, where a long-lived AMQP consumer would hold it
   until the work succeeded. Compensated by the outbox on the way in and the
   unique key on `notifications` on the way out.
-- **No email provider is configured.** The worker writes rendered messages to
-  `worker/notifications.log` and records `provider: 'log'` — not a claim that
-  mail was sent. Swapping in a real provider means replacing one function.
+- **Email is sent from a personal Gmail account.** It works, but a business
+  would use a transactional mail service with its own sending domain: free
+  Gmail caps at roughly 500 messages a day. Every message is also appended to
+  `worker/notifications.log`, so a failed send still leaves a record.
 - **Tokens cannot be revoked before they expire.** That is the trade stateless
   authentication makes; the lifetime is kept to two hours.
 - **The Xendit gateway is written but untested** against the live API. The

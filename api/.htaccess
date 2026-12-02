@@ -2,12 +2,10 @@
 # under CGI and FastCGI it is stripped before the script ever runs. Without
 # this, every bearer token is invisible to the API and every request looks
 # like a guest, which is a confusing way to spend an afternoon.
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP:Authorization} ^(.+)$
-  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
-</IfModule>
-
+#
+# No RewriteRule here: on ver.dcism.org it makes Apache answer 403 for the
+# whole folder. SetEnvIf below, plus the getallheaders() fallback in jwt.php,
+# carry the header instead.
 <IfModule mod_setenvif.c>
   SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 </IfModule>

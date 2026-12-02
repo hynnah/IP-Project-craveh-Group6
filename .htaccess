@@ -1,0 +1,10 @@
+# Visiting the bare address (https://cravehipt.dcism.org/) opens the menu.
+DirectoryIndex menu.html
+
+# Never list a folder's files when it has no index page (api/, assets/, worker/ ...).
+Options -Indexes
+
+# The site folder is a git clone, so it also holds things that are not part
+# of the website. Answer 404 for them: the repository history (.git), the CI
+# config, the SQL files and the team docs.
+RedirectMatch 404 "^/(\.git|\.github|\.gitignore|database|docs|README\.md)(/|$)"
