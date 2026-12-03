@@ -101,6 +101,14 @@ try {
     $stmt->close();
 
     if ($status === 'paid') {
+        // Read the current status first (locking the row) so the audit entry
+        // below is only written when this event really moves the order.
+        $stmt = $conn->prepare('SELECT status FROM orders WHERE id = ? FOR UPDATE');
+        $stmt->bind_param('i', $orderId);
+        $stmt->execute();
+        $statusBefore = $stmt->get_result()->fetch_assoc()['status'] ?? null;
+        $stmt->close();
+
         // Payment confirms the order, so the kitchen can start. status is
         // only advanced from 'pending' — a webhook arriving late must not
         // drag an order that is already out for delivery backwards.
@@ -121,6 +129,18 @@ try {
     $stmt->bind_param('i', $orderId);
     $stmt->execute();
     $stmt->close();
+
+    // Record the change in the same transaction, attributed to the payment
+    // system rather than a staff member, so the order timeline is complete.
+    if ($status === 'paid' && ($statusBefore ?? null) === 'pending') {
+        $stmt = $conn->prepare(
+            "INSERT INTO order_status_history (order_id, from_status, to_status, source, changed_by, note)
+             VALUES (?, 'pending', 'confirmed', 'payment', NULL, 'Payment confirmed')"
+        );
+        $stmt->bind_param('i', $orderId);
+        $stmt->execute();
+        $stmt->close();
+    }
 
     $conn->commit();
 } catch (Throwable $e) {
