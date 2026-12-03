@@ -90,6 +90,17 @@ let sessionReady = loadSession();
 function updateAccountLink(user) {
   const link = document.querySelector('.nav-link[href="account.html"]');
   if (link) link.textContent = user ? user.name.split(' ')[0] : 'Account';
+
+  // Admins get a shortcut to the staff panel. This only controls what is
+  // shown; admin.php and the admin pages check the role themselves.
+  if (link && user && user.role === 'admin' && !document.getElementById('admin-nav-link')) {
+    const adminLink = document.createElement('a');
+    adminLink.id = 'admin-nav-link';
+    adminLink.className = 'nav-link';
+    adminLink.href = 'admin/admin-dashboard.html';
+    adminLink.textContent = 'Admin';
+    link.before(adminLink);
+  }
 }
 
 // ── Cart ──
